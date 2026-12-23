@@ -19,7 +19,10 @@ export interface HabitWithStats extends Habit {
   completed_count: number;
   pending_count: number;
   last_completed_date: string | null;
+  goal_id?: number | null;
+  goal_title?: string | null;
 }
+
 
 export interface Task {
   id: number;
@@ -54,4 +57,17 @@ export interface ImportantEvent {
   recurrence: EventRecurrence;
   notification_id: string | null;
   created_at: string;
+}
+
+export interface Goal {
+  id: number;
+  title: string;
+  description: string;
+  created_at: string;
+}
+
+export interface GoalWithProgress extends Goal {
+  habits_count: number;
+  completed_tasks: number;
+  total_tasks: number;
 }

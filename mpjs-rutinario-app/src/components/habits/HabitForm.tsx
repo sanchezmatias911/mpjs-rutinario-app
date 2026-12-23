@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+    ScrollView,
     StyleSheet,
     Text,
     TextInput,
@@ -7,17 +8,20 @@ import {
     View,
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { Priority } from '../../types/models';
+import { Goal, Priority } from '../../types/models';
 
 interface HabitFormProps {
   initialName?: string;
   initialDescription?: string;
   initialPriority?: Priority;
+  initialGoalId?: number | null;
+  goals?: Goal[];
   submitLabel: string;
   onSubmit: (
     name: string,
     description: string,
-    priority: Priority
+    priority: Priority,
+    goalId: number | null
   ) => Promise<void>;
   onCancel?: () => void;
 }
@@ -32,6 +36,8 @@ const HabitForm = ({
   initialName = '',
   initialDescription = '',
   initialPriority = 2,
+  initialGoalId = null,
+  goals = [],
   submitLabel,
   onSubmit,
   onCancel,
@@ -40,12 +46,15 @@ const HabitForm = ({
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const [priority, setPriority] = useState<Priority>(initialPriority);
+  const [selectedGoalId, setSelectedGoalId] = useState<number | null>(
+    initialGoalId
+  );
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
     try {
       setError(null);
-      await onSubmit(name, description, priority);
+      await onSubmit(name, description, priority, selectedGoalId);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'No se pudo guardar el hábito.'
@@ -135,6 +144,79 @@ const HabitForm = ({
         })}
       </View>
 
+      {goals.length > 0 && (
+        <>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Vincular a un objetivo (opcional)
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.goalsRow}
+          >
+            <TouchableOpacity
+              style={[
+                styles.goalChip,
+                {
+                  backgroundColor:
+                    selectedGoalId === null ? colors.primary : colors.cardMuted,
+                  borderColor:
+                    selectedGoalId === null ? colors.primary : colors.border,
+                },
+              ]}
+              onPress={() => setSelectedGoalId(null)}
+            >
+              <Text
+                style={[
+                  styles.goalChipText,
+                  {
+                    color:
+                      selectedGoalId === null
+                        ? colors.primaryText
+                        : colors.textSecondary,
+                  },
+                ]}
+              >
+                Ninguno
+              </Text>
+            </TouchableOpacity>
+
+            {goals.map((goal) => {
+              const isSelected = selectedGoalId === goal.id;
+              return (
+                <TouchableOpacity
+                  key={goal.id}
+                  style={[
+                    styles.goalChip,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.primary
+                        : colors.cardMuted,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => setSelectedGoalId(goal.id)}
+                >
+                  <Text
+                    style={[
+                      styles.goalChipText,
+                      {
+                        color: isSelected
+                          ? colors.primaryText
+                          : colors.textSecondary,
+                      },
+                    ]}
+                  >
+                    {goal.title}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </>
+      )}
+
       {error && (
         <Text style={[styles.errorText, { color: colors.dangerText }]}>
           {error}
@@ -175,27 +257,22 @@ const HabitForm = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
   },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#374151',
     marginBottom: 6,
     marginTop: 10,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#D1D5DB',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: '#111827',
   },
   textArea: {
     minHeight: 84,
@@ -211,17 +288,28 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
   },
   priorityText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
+  },
+  goalsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  goalChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  goalChipText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   errorText: {
-    color: '#DC2626',
     fontSize: 13,
     marginTop: 10,
   },
@@ -236,18 +324,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
-  cancelButton: {
-    backgroundColor: '#F3F4F6',
-  },
-  saveButton: {
-    backgroundColor: '#2563EB',
-  },
+  cancelButton: {},
+  saveButton: {},
   cancelText: {
-    color: '#374151',
     fontWeight: '600',
   },
   saveText: {
-    color: '#FFFFFF',
     fontWeight: '700',
   },
 });

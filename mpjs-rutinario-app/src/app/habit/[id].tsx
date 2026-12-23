@@ -17,6 +17,7 @@ import {
 import HabitForm from '../../components/habits/HabitForm';
 import TaskCard from '../../components/task/TaskCard';
 import { useTheme } from '../../context/ThemeContext';
+import { listGoals } from '../../database/service/goals.service';
 import {
     getHabitDetail,
     getHabitStatus,
@@ -28,7 +29,7 @@ import {
     removeTask,
     toggleTaskStatus,
 } from '../../database/service/task.sevice';
-import { HabitWithStats, Priority, Task } from '../../types/models';
+import { Goal, HabitWithStats, Priority, Task } from '../../types/models';
 
 const PRIORITY_LABEL: Record<Priority, string> = {
   1: 'Alta',
@@ -45,16 +46,19 @@ const HabitDetailScreen = () => {
 
   const [habit, setHabit] = useState<HabitWithStats | null>(null);
   const [history, setHistory] = useState<Task[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [isEditing, setIsEditing] = useState(false);
 
   const loadHabit = useCallback(async () => {
     if (!habitId || Number.isNaN(habitId)) return;
-    const [data, linkedTasks] = await Promise.all([
+    const [data, linkedTasks, allGoals] = await Promise.all([
       getHabitDetail(db, habitId),
       getTasksForHabit(db, habitId),
+      listGoals(db),
     ]);
     setHabit(data);
     setHistory(linkedTasks);
+    setGoals(allGoals);
   }, [db, habitId]);
 
   useFocusEffect(
@@ -66,9 +70,10 @@ const HabitDetailScreen = () => {
   const handleUpdate = async (
     name: string,
     description: string,
-    priority: Priority
+    priority: Priority,
+    goalId: number | null
   ) => {
-    await updateHabit(db, habitId, name, description, priority);
+    await updateHabit(db, habitId, name, description, priority, goalId);
     setIsEditing(false);
     await loadHabit();
   };
@@ -126,6 +131,7 @@ const HabitDetailScreen = () => {
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: habit.name }} />
 
@@ -134,6 +140,8 @@ const HabitDetailScreen = () => {
           initialName={habit.name}
           initialDescription={habit.description}
           initialPriority={habit.priority}
+          initialGoalId={habit.goal_id ?? null}
+          goals={goals}
           submitLabel="Guardar cambios"
           onSubmit={handleUpdate}
           onCancel={() => setIsEditing(false)}
@@ -158,6 +166,13 @@ const HabitDetailScreen = () => {
             <Text style={[styles.priorityText, { color: colors.primary }]}>
               Prioridad: {PRIORITY_LABEL[habit.priority]}
             </Text>
+            {habit.goal_title && (
+              <Text
+                style={[styles.goalBadgeText, { color: colors.textSecondary }]}
+              >
+                🎯 Objetivo: {habit.goal_title}
+              </Text>
+            )}
           </View>
 
           <View
@@ -301,6 +316,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1D4ED8',
     marginTop: 12,
+  },
+  goalBadgeText: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 6,
   },
   statusText: {
     fontSize: 15,

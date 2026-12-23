@@ -18,11 +18,14 @@ export async function findHabitsWithStats(
       h.name,
       h.description,
       h.priority,
+      h.goal_id,
+      g.title AS goal_title,
       h.created_at,
       COUNT(CASE WHEN t.is_done = 1 THEN 1 END) AS completed_count,
       COUNT(CASE WHEN t.is_done = 0 THEN 1 END) AS pending_count,
       MAX(CASE WHEN t.is_done = 1 THEN t.date END) AS last_completed_date
     FROM habits h
+    LEFT JOIN goals g ON g.id = h.goal_id
     LEFT JOIN tasks t ON t.habit_id = h.id
     GROUP BY h.id
     ORDER BY h.priority ASC, h.created_at DESC;
@@ -40,11 +43,14 @@ export async function findHabitByIdWithStats(
       h.name,
       h.description,
       h.priority,
+      h.goal_id,
+      g.title AS goal_title,
       h.created_at,
       COUNT(CASE WHEN t.is_done = 1 THEN 1 END) AS completed_count,
       COUNT(CASE WHEN t.is_done = 0 THEN 1 END) AS pending_count,
       MAX(CASE WHEN t.is_done = 1 THEN t.date END) AS last_completed_date
     FROM habits h
+    LEFT JOIN goals g ON g.id = h.goal_id
     LEFT JOIN tasks t ON t.habit_id = h.id
     WHERE h.id = ?
     GROUP BY h.id;
@@ -57,11 +63,12 @@ export async function insertHabit(
   db: SQLite.SQLiteDatabase,
   name: string,
   description: string,
-  priority: Priority
+  priority: Priority,
+  goalId: number | null = null
 ): Promise<number> {
   const result = await db.runAsync(
-    'INSERT INTO habits (name, description, priority) VALUES (?, ?, ?);',
-    [name, description, priority]
+    'INSERT INTO habits (name, description, priority, goal_id) VALUES (?, ?, ?, ?);',
+    [name, description, priority, goalId]
   );
   return result.lastInsertRowId;
 }
@@ -71,11 +78,12 @@ export async function updateHabitRow(
   id: number,
   name: string,
   description: string,
-  priority: Priority
+  priority: Priority,
+  goalId: number | null = null
 ): Promise<void> {
   await db.runAsync(
-    'UPDATE habits SET name = ?, description = ?, priority = ? WHERE id = ?;',
-    [name, description, priority, id]
+    'UPDATE habits SET name = ?, description = ?, priority = ?, goal_id = ? WHERE id = ?;',
+    [name, description, priority, goalId, id]
   );
 }
 

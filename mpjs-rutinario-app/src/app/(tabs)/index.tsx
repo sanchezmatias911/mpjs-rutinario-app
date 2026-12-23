@@ -2,15 +2,24 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import {
+  Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import {
+  createGoal,
+  listGoals,
+  removeGoal,
+} from '../../database/service/goals.service';
 import { getTodayTasksSummary } from '../../database/service/task.sevice';
 import { getUserProfile } from '../../database/service/user.service';
+import { GoalWithProgress } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const UserScreen = () => {
@@ -23,11 +32,19 @@ const UserScreen = () => {
   const [bio, setBio] = useState('');
   const [showAllBio, setShowAllBio] = useState(false);
   const [summary, setSummary] = useState({ total: 0, done: 0, pending: 0 });
+  const [goals, setGoals] = useState<GoalWithProgress[]>([]);
+
+  // Modal para nuevo objetivo
+  const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalDesc, setGoalDesc] = useState('');
+  const [goalError, setGoalError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const [profile, todaySummary] = await Promise.all([
+    const [profile, todaySummary, allGoals] = await Promise.all([
       getUserProfile(db),
       getTodayTasksSummary(db),
+      listGoals(db),
     ]);
 
     if (profile) {
@@ -35,6 +52,7 @@ const UserScreen = () => {
       setBio(profile.bio);
     }
     setSummary(todaySummary);
+    setGoals(allGoals);
   }, [db]);
 
   useFocusEffect(
@@ -56,11 +74,45 @@ const UserScreen = () => {
   const hasMoreBio = bioLines.length > 2;
   const hiddenCount = bioLines.length - 2;
 
+  const handleSaveGoal = async () => {
+    try {
+      setGoalError(null);
+      await createGoal(db, goalTitle, goalDesc);
+      setGoalTitle('');
+      setGoalDesc('');
+      setGoalModalVisible(false);
+      await loadData();
+    } catch (err) {
+      setGoalError(
+        err instanceof Error ? err.message : 'No se pudo guardar el objetivo.'
+      );
+    }
+  };
+
+  const handleDeleteGoal = (id: number) => {
+    Alert.alert(
+      'Eliminar objetivo',
+      '¿Seguro que deseas eliminar este objetivo? Tus hábitos no se borrarán.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            await removeGoal(db, id);
+            await loadData();
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
     >
+      {/* SECCIÓN 1: PERFIL / LO QUE PIENSO */}
       <View
         style={[
           styles.card,
@@ -68,7 +120,7 @@ const UserScreen = () => {
         ]}
       >
         <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-          Lo que vos pensas de ti:
+          PERFIL
         </Text>
         <Text style={[styles.name, { color: colors.text }]}>
           {name || 'Tu Nombre'}
@@ -109,6 +161,7 @@ const UserScreen = () => {
         )}
       </View>
 
+      {/* SECCIÓN 2: TAREAS DE HOY */}
       <View
         style={[
           styles.card,
@@ -158,13 +211,203 @@ const UserScreen = () => {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* SECCIÓN 3: OBJETIVOS */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.goalsHeader}>
+          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+            OBJETIVOS
+          </Text>
+          <TouchableOpacity onPress={() => setGoalModalVisible(true)}>
+            <Text style={[styles.addGoalLink, { color: colors.primary }]}>
+              + Nuevo
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {goals.length === 0 ? (
+          <Text style={[styles.bio, { color: colors.textSecondary }]}>
+            Aún no tienes objetivos. Crea uno y vincula tus hábitos para ver tu
+            progreso real.
+          </Text>
+        ) : (
+          <View style={styles.goalsList}>
+            {goals.map((goal) => {
+              const progress =
+                goal.total_tasks > 0
+                  ? Math.round((goal.completed_tasks / goal.total_tasks) * 100)
+                  : 0;
+              return (
+                <View
+                  key={goal.id}
+                  style={[
+                    styles.goalItem,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <View style={styles.goalTopRow}>
+                    <Text
+                      style={[styles.goalTitle, { color: colors.text }]}
+                      numberOfLines={1}
+                    >
+                      {goal.title}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteGoal(goal.id)}
+                    >
+                      <Text
+                        style={[
+                          styles.deleteGoalText,
+                          { color: colors.dangerText },
+                        ]}
+                      >
+                        Quitar
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {!!goal.description && (
+                    <Text
+                      style={[
+                        styles.goalDescription,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      {goal.description}
+                    </Text>
+                  )}
+
+                  <View
+                    style={[
+                      styles.progressTrack,
+                      { backgroundColor: colors.border },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.progressFill,
+                        {
+                          width: `${progress}%`,
+                          backgroundColor: colors.primary,
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  <Text
+                    style={[styles.goalMeta, { color: colors.textMuted }]}
+                  >
+                    {goal.habits_count}{' '}
+                    {goal.habits_count === 1 ? 'hábito' : 'hábitos'} ·{' '}
+                    {goal.completed_tasks}/{goal.total_tasks} tareas ({progress}
+                    %)
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      {/* MODAL PARA CREAR OBJETIVO */}
+      <Modal visible={goalModalVisible} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View
+            style={[styles.modalContainer, { backgroundColor: colors.card }]}
+          >
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              Nuevo objetivo
+            </Text>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              Título *
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
+              placeholder="Ej. Mejorar mi condición física"
+              placeholderTextColor={colors.textMuted}
+              value={goalTitle}
+              onChangeText={setGoalTitle}
+            />
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              Descripción (opcional)
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                styles.textArea,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
+              placeholder="¿Qué quieres lograr?"
+              placeholderTextColor={colors.textMuted}
+              value={goalDesc}
+              onChangeText={setGoalDesc}
+              multiline
+            />
+
+            {goalError && (
+              <Text style={[styles.errorText, { color: colors.dangerText }]}>
+                {goalError}
+              </Text>
+            )}
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[
+                  styles.modalButton,
+                  { backgroundColor: colors.cardMuted },
+                ]}
+                onPress={() => {
+                  setGoalModalVisible(false);
+                  setGoalError(null);
+                }}
+              >
+                <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>
+                  Cancelar
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.modalButton,
+                  { backgroundColor: colors.primary },
+                ]}
+                onPress={handleSaveGoal}
+              >
+                <Text style={{ color: colors.primaryText, fontWeight: '700' }}>
+                  Guardar
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 16, paddingBottom: 32 },
   card: {
     borderRadius: 14,
     padding: 18,
@@ -178,19 +421,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   name: { fontSize: 22, fontWeight: '700' },
-  bioList: {
-    marginTop: 8,
-    gap: 6,
-  },
+  bioList: { marginTop: 8, gap: 6 },
   bio: { fontSize: 14, lineHeight: 20 },
-  toggleBioButton: {
-    marginTop: 4,
-    alignSelf: 'flex-start',
-  },
-  toggleBioText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
+  toggleBioButton: { marginTop: 4, alignSelf: 'flex-start' },
+  toggleBioText: { fontSize: 13, fontWeight: '600' },
   dateText: {
     fontSize: 15,
     textTransform: 'capitalize',
@@ -216,6 +450,66 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaButtonText: { fontWeight: '700', fontSize: 15 },
+  goalsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  addGoalLink: { fontSize: 14, fontWeight: '700' },
+  goalsList: { gap: 10, marginTop: 4 },
+  goalItem: {
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+  },
+  goalTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  goalTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  deleteGoalText: { fontSize: 12, fontWeight: '600' },
+  goalDescription: { fontSize: 13, marginTop: 4, lineHeight: 18 },
+  progressTrack: {
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  progressFill: { height: '100%', borderRadius: 4 },
+  goalMeta: { fontSize: 12, fontWeight: '500' },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+  },
+  modalTitle: { fontSize: 20, fontWeight: '700', marginBottom: 12 },
+  label: { fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 6 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    marginBottom: 8,
+  },
+  textArea: { minHeight: 72, textAlignVertical: 'top' },
+  errorText: { fontSize: 13, marginTop: 4 },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
 });
 
 export default UserScreen;

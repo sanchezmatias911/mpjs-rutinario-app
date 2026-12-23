@@ -66,13 +66,14 @@ export async function createHabit(
   db: SQLite.SQLiteDatabase,
   name: string,
   description: string,
-  priority: Priority
+  priority: Priority,
+  goalId: number | null = null
 ): Promise<number> {
   const cleanName = name.trim();
   if (!cleanName) {
     throw new Error('El nombre del hábito es obligatorio.');
   }
-  return insertHabit(db, cleanName, description.trim(), priority);
+  return insertHabit(db, cleanName, description.trim(), priority, goalId);
 }
 
 export async function updateHabit(
@@ -80,13 +81,14 @@ export async function updateHabit(
   id: number,
   name: string,
   description: string,
-  priority: Priority
+  priority: Priority,
+  goalId: number | null = null
 ): Promise<void> {
   const cleanName = name.trim();
   if (!cleanName) {
     throw new Error('El nombre del hábito es obligatorio.');
   }
-  await updateHabitRow(db, id, cleanName, description.trim(), priority);
+  await updateHabitRow(db, id, cleanName, description.trim(), priority, goalId);
 }
 
 export async function removeHabit(
