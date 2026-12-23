@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { commonStyles } from '../../styles/common.styles';
+import { goalsSectionStyles } from '../../styles/components/GoalsSection.styles';
 import { GoalWithProgress } from '../../types/models';
 import GoalCard from './GoalCard';
 import GoalFormModal from './GoalFormModal';
@@ -62,28 +64,35 @@ const GoalsSection = ({
   return (
     <View
       style={[
-        styles.card,
+        commonStyles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
-      <View style={styles.goalsHeader}>
-        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+      <View style={goalsSectionStyles.goalsHeader}>
+        <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
           MiS OBJETIVOS
         </Text>
         <TouchableOpacity onPress={openNewGoal}>
-          <Text style={[styles.addGoalLink, { color: colors.primary }]}>
+          <Text
+            style={[goalsSectionStyles.addGoalLink, { color: colors.primary }]}
+          >
             + Nuevo
           </Text>
         </TouchableOpacity>
       </View>
 
       {goals.length === 0 ? (
-        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-          No tenes objetivos cargados. Crea uno y vincula tus hábitos para ver tu
-          progreso real.
+        <Text
+          style={[
+            goalsSectionStyles.emptyText,
+            { color: colors.textSecondary },
+          ]}
+        >
+          No tenes objetivos cargados. Crea uno y vincula tus hábitos para ver
+          tu progreso real.
         </Text>
       ) : (
-        <View style={styles.goalsList}>
+        <View style={goalsSectionStyles.goalsList}>
           {goals.map((goal) => (
             <GoalCard
               key={goal.id}
@@ -104,28 +113,5 @@ const GoalsSection = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
-  goalsHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  addGoalLink: { fontSize: 14, fontWeight: '700' },
-  emptyText: { fontSize: 14, lineHeight: 20 },
-  goalsList: { gap: 10, marginTop: 4 },
-});
 
 export default GoalsSection;

@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
 import { useTheme } from '../../context/ThemeContext';
 import { listGoals } from '../../database/service/goals.service';
 import { createHabit } from '../../database/service/habits.service';
+import { commonStyles } from '../../styles/common.styles';
 import { Goal, Priority } from '../../types/models';
 
 const NewHabitScreen = () => {
@@ -37,8 +38,11 @@ const NewHabitScreen = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={[
+        commonStyles.scrollContainer,
+        { backgroundColor: colors.background },
+      ]}
+      contentContainerStyle={commonStyles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <HabitForm
@@ -50,10 +54,5 @@ const NewHabitScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  content: { padding: 16 },
-});
 
 export default NewHabitScreen;

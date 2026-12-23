@@ -6,14 +6,7 @@ import {
 } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
 import TaskCard from '../../components/task/TaskCard';
 import { useTheme } from '../../context/ThemeContext';
@@ -29,6 +22,8 @@ import {
     removeTask,
     toggleTaskStatus,
 } from '../../database/service/task.sevice';
+import { commonStyles } from '../../styles/common.styles';
+import { habitDetailStyles } from '../../styles/screens/habitDetail.styles';
 import { Goal, HabitWithStats, Priority, Task } from '../../types/models';
 
 const PRIORITY_LABEL: Record<Priority, string> = {
@@ -117,8 +112,15 @@ const HabitDetailScreen = () => {
 
   if (!habit) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <Text style={[styles.notFoundText, { color: colors.textMuted }]}>
+      <View
+        style={[
+          habitDetailStyles.centered,
+          { backgroundColor: colors.background },
+        ]}
+      >
+        <Text
+          style={[habitDetailStyles.notFoundText, { color: colors.textMuted }]}
+        >
           Hábito no encontrado.
         </Text>
       </View>
@@ -129,8 +131,11 @@ const HabitDetailScreen = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={[
+        commonStyles.scrollContainer,
+        { backgroundColor: colors.background },
+      ]}
+      contentContainerStyle={commonStyles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: habit.name }} />
@@ -150,25 +155,38 @@ const HabitDetailScreen = () => {
         <>
           <View
             style={[
-              styles.card,
+              commonStyles.card,
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+            <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
               HÁBITO
             </Text>
-            <Text style={[styles.title, { color: colors.text }]}>
+            <Text style={[habitDetailStyles.title, { color: colors.text }]}>
               {habit.name}
             </Text>
-            <Text style={[styles.description, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                habitDetailStyles.description,
+                { color: colors.textSecondary },
+              ]}
+            >
               {habit.description || 'Sin descripción cargada.'}
             </Text>
-            <Text style={[styles.priorityText, { color: colors.primary }]}>
+            <Text
+              style={[
+                habitDetailStyles.priorityText,
+                { color: colors.primary },
+              ]}
+            >
               Prioridad: {PRIORITY_LABEL[habit.priority]}
             </Text>
             {habit.goal_title && (
               <Text
-                style={[styles.goalBadgeText, { color: colors.textSecondary }]}
+                style={[
+                  habitDetailStyles.goalBadgeText,
+                  { color: colors.textSecondary },
+                ]}
               >
                 🎯 Objetivo: {habit.goal_title}
               </Text>
@@ -177,35 +195,47 @@ const HabitDetailScreen = () => {
 
           <View
             style={[
-              styles.card,
+              commonStyles.card,
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+            <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
               PROGRESO Y CONSTANCIA
             </Text>
-            <Text style={[styles.statusText, { color: colors.text }]}>
+            <Text
+              style={[habitDetailStyles.statusText, { color: colors.text }]}
+            >
               {statusInfo.label}
             </Text>
 
-            <View style={styles.statsRow}>
+            <View style={commonStyles.statsRow}>
               <View
-                style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+                style={[
+                  commonStyles.statBox,
+                  { backgroundColor: colors.cardMuted },
+                ]}
               >
-                <Text style={[styles.statNumber, { color: '#16A34A' }]}>
+                <Text style={[commonStyles.statNumber, { color: '#16A34A' }]}>
                   {habit.completed_count}
                 </Text>
-                <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+                <Text
+                  style={[commonStyles.statLabel, { color: colors.textMuted }]}
+                >
                   Completadas
                 </Text>
               </View>
               <View
-                style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+                style={[
+                  commonStyles.statBox,
+                  { backgroundColor: colors.cardMuted },
+                ]}
               >
-                <Text style={[styles.statNumber, { color: '#D97706' }]}>
+                <Text style={[commonStyles.statNumber, { color: '#D97706' }]}>
                   {habit.pending_count}
                 </Text>
-                <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+                <Text
+                  style={[commonStyles.statLabel, { color: colors.textMuted }]}
+                >
                   Pendientes
                 </Text>
               </View>
@@ -214,24 +244,30 @@ const HabitDetailScreen = () => {
 
           <View
             style={[
-              styles.card,
+              commonStyles.card,
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+            <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
               HISTORIAL DE TAREAS
             </Text>
             {history.length === 0 ? (
               <Text
-                style={[styles.description, { color: colors.textSecondary }]}
+                style={[
+                  habitDetailStyles.description,
+                  { color: colors.textSecondary },
+                ]}
               >
                 Aún no hay tareas vinculadas a este hábito.
               </Text>
             ) : (
               history.map((task) => (
-                <View key={task.id} style={styles.historyItem}>
+                <View key={task.id} style={habitDetailStyles.historyItem}>
                   <Text
-                    style={[styles.historyDate, { color: colors.textMuted }]}
+                    style={[
+                      habitDetailStyles.historyDate,
+                      { color: colors.textMuted },
+                    ]}
                   >
                     {task.date}
                   </Text>
@@ -245,25 +281,27 @@ const HabitDetailScreen = () => {
             )}
           </View>
 
-          <View style={styles.actions}>
+          <View style={habitDetailStyles.actions}>
             <TouchableOpacity
               style={[
-                styles.button,
-                styles.editButton,
+                habitDetailStyles.button,
                 { backgroundColor: colors.primary },
               ]}
               onPress={() => setIsEditing(true)}
             >
               <Text
-                style={[styles.editButtonText, { color: colors.primaryText }]}
+                style={[
+                  habitDetailStyles.buttonText,
+                  { color: colors.primaryText },
+                ]}
               >
                 Editar hábito
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
-                styles.button,
-                styles.deleteButton,
+                habitDetailStyles.button,
+                habitDetailStyles.deleteButton,
                 {
                   backgroundColor: colors.dangerBg,
                   borderColor: colors.dangerBorder,
@@ -272,7 +310,10 @@ const HabitDetailScreen = () => {
               onPress={handleDelete}
             >
               <Text
-                style={[styles.deleteButtonText, { color: colors.dangerText }]}
+                style={[
+                  habitDetailStyles.buttonText,
+                  { color: colors.dangerText },
+                ]}
               >
                 Eliminar hábito
               </Text>
@@ -283,82 +324,5 @@ const HabitDetailScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  content: { padding: 16 },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  notFoundText: { fontSize: 16, color: '#6B7280' },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#6B7280',
-    letterSpacing: 0.8,
-    marginBottom: 8,
-  },
-  title: { fontSize: 22, fontWeight: '700', color: '#111827' },
-  description: {
-    fontSize: 15,
-    color: '#4B5563',
-    marginTop: 8,
-    lineHeight: 21,
-  },
-  priorityText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1D4ED8',
-    marginTop: 12,
-  },
-  goalBadgeText: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 6,
-  },
-  statusText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 12,
-  },
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statBox: {
-    flex: 1,
-    backgroundColor: '#F9FAFB',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  statNumber: { fontSize: 24, fontWeight: '700' },
-  statLabel: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  historyItem: { marginBottom: 8 },
-  historyDate: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#6B7280',
-    marginBottom: 4,
-  },
-  actions: { gap: 10, marginBottom: 24 },
-  button: {
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  editButton: { backgroundColor: '#2563EB' },
-  editButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  deleteButton: {
-    backgroundColor: '#FEE2E2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  deleteButtonText: { color: '#B91C1C', fontWeight: '700', fontSize: 15 },
-});
 
 export default HabitDetailScreen;

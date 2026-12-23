@@ -2,13 +2,14 @@ import { useState } from 'react';
 import {
     Keyboard,
     ScrollView,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { commonStyles } from '../../styles/common.styles';
+import { habitFormStyles } from '../../styles/components/HabitForm.styles';
 import { Goal, Priority } from '../../types/models';
 
 interface HabitFormProps {
@@ -52,31 +53,31 @@ const HabitForm = ({
   );
   const [error, setError] = useState<string | null>(null);
 
- const handleSave = async () => {
-  Keyboard.dismiss();
-  try {
-    setError(null);
-    await onSubmit(name, description, priority, selectedGoalId);
-  } catch (err) {
-    setError(
-      err instanceof Error ? err.message : 'No se pudo guardar el hábito.'
-    );
-  }
-};
+  const handleSave = async () => {
+    Keyboard.dismiss();
+    try {
+      setError(null);
+      await onSubmit(name, description, priority, selectedGoalId);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'No se pudo guardar el hábito.'
+      );
+    }
+  };
 
   return (
     <View
       style={[
-        styles.container,
+        commonStyles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
         Nombre del hábito *
       </Text>
       <TextInput
         style={[
-          styles.input,
+          commonStyles.input,
           {
             backgroundColor: colors.inputBg,
             borderColor: colors.border,
@@ -89,13 +90,13 @@ const HabitForm = ({
         onChangeText={setName}
       />
 
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
         Descripción / Recordatorio
       </Text>
       <TextInput
         style={[
-          styles.input,
-          styles.textArea,
+          commonStyles.input,
+          habitFormStyles.textArea,
           {
             backgroundColor: colors.inputBg,
             borderColor: colors.border,
@@ -109,17 +110,17 @@ const HabitForm = ({
         multiline
       />
 
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
         Prioridad
       </Text>
-      <View style={styles.priorityRow}>
+      <View style={habitFormStyles.priorityRow}>
         {PRIORITIES.map((item) => {
           const isSelected = priority === item.value;
           return (
             <TouchableOpacity
               key={item.value}
               style={[
-                styles.priorityButton,
+                habitFormStyles.priorityButton,
                 {
                   backgroundColor: isSelected
                     ? colors.primary
@@ -131,7 +132,7 @@ const HabitForm = ({
             >
               <Text
                 style={[
-                  styles.priorityText,
+                  habitFormStyles.priorityText,
                   {
                     color: isSelected
                       ? colors.primaryText
@@ -148,18 +149,18 @@ const HabitForm = ({
 
       {goals.length > 0 && (
         <>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
+          <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
             Vincular a un objetivo (opcional)
           </Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.goalsRow}
+            contentContainerStyle={habitFormStyles.goalsRow}
           >
             <TouchableOpacity
               style={[
-                styles.goalChip,
+                commonStyles.chip,
                 {
                   backgroundColor:
                     selectedGoalId === null ? colors.primary : colors.cardMuted,
@@ -171,7 +172,7 @@ const HabitForm = ({
             >
               <Text
                 style={[
-                  styles.goalChipText,
+                  commonStyles.chipText,
                   {
                     color:
                       selectedGoalId === null
@@ -190,7 +191,7 @@ const HabitForm = ({
                 <TouchableOpacity
                   key={goal.id}
                   style={[
-                    styles.goalChip,
+                    commonStyles.chip,
                     {
                       backgroundColor: isSelected
                         ? colors.primary
@@ -202,7 +203,7 @@ const HabitForm = ({
                 >
                   <Text
                     style={[
-                      styles.goalChipText,
+                      commonStyles.chipText,
                       {
                         color: isSelected
                           ? colors.primaryText
@@ -220,35 +221,33 @@ const HabitForm = ({
       )}
 
       {error && (
-        <Text style={[styles.errorText, { color: colors.dangerText }]}>
+        <Text style={[commonStyles.errorText, { color: colors.dangerText }]}>
           {error}
         </Text>
       )}
 
-      <View style={styles.actions}>
+      <View style={commonStyles.formActions}>
         {onCancel && (
           <TouchableOpacity
             style={[
-              styles.button,
-              styles.cancelButton,
+              commonStyles.formButton,
               { backgroundColor: colors.cardMuted },
             ]}
             onPress={onCancel}
           >
-            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>
               Cancelar
             </Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
           style={[
-            styles.button,
-            styles.saveButton,
+            commonStyles.formButton,
             { backgroundColor: colors.primary },
           ]}
           onPress={handleSave}
         >
-          <Text style={[styles.saveText, { color: colors.primaryText }]}>
+          <Text style={{ color: colors.primaryText, fontWeight: '700' }}>
             {submitLabel}
           </Text>
         </TouchableOpacity>
@@ -256,84 +255,5 @@ const HabitForm = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: 14,
-    padding: 18,
-    borderWidth: 1,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-    marginTop: 10,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-  },
-  textArea: {
-    minHeight: 84,
-    textAlignVertical: 'top',
-  },
-  priorityRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-  },
-  priorityButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  priorityText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  goalsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingVertical: 4,
-  },
-  goalChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  goalChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  errorText: {
-    fontSize: 13,
-    marginTop: 10,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 20,
-  },
-  button: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  cancelButton: {},
-  saveButton: {},
-  cancelText: {
-    fontWeight: '600',
-  },
-  saveText: {
-    fontWeight: '700',
-  },
-});
 
 export default HabitForm;
