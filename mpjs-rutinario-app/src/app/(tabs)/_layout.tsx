@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import {
+  ConfiguracionIcon,
   EventsIcon,
   HabitsIcon,
   RoutineIcon,
@@ -57,6 +58,16 @@ const TabsLayout = () => {
           title: 'Eventos',
           tabBarIcon: ({ color, size }) => (
             <EventsIcon width={size} height={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Ajustes',
+          tabBarIcon: ({ color, size }) => (
+           <ConfiguracionIcon width={size} height={size} color={color} /> 
+            
           ),
         }}
       />
