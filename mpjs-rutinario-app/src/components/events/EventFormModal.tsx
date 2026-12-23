@@ -7,6 +7,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { EventRecurrence } from '../../types/models';
 
 interface EventFormModalProps {
@@ -35,6 +36,7 @@ const EventFormModal = ({
   onClose,
   onSubmit,
 }: EventFormModalProps) => {
+  const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [time, setTime] = useState('09:00');
@@ -71,28 +73,52 @@ const EventFormModal = ({
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.overlay}>
-        <View style={styles.container}>
-          <Text style={styles.heading}>Nuevo evento ({date})</Text>
+        <View style={[styles.container, { backgroundColor: colors.card }]}>
+          <Text style={[styles.heading, { color: colors.text }]}>
+            Nuevo evento ({date})
+          </Text>
 
-          <Text style={styles.label}>Título *</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Título *
+          </Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholder="Ej. Turno médico"
+            placeholderTextColor={colors.textMuted}
             value={title}
             onChangeText={setTitle}
           />
 
-          <Text style={styles.label}>Hora (HH:MM) *</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Hora (HH:MM) *
+          </Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholder="09:00"
+            placeholderTextColor={colors.textMuted}
             value={time}
             onChangeText={setTime}
             keyboardType="numbers-and-punctuation"
             maxLength={5}
           />
 
-          <Text style={styles.label}>Repetir</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Repetir
+          </Text>
           <View style={styles.recurrenceRow}>
             {RECURRENCE_OPTIONS.map((option) => {
               const isSelected = recurrence === option.value;
@@ -101,14 +127,23 @@ const EventFormModal = ({
                   key={option.value}
                   style={[
                     styles.recurrenceButton,
-                    isSelected && styles.recurrenceButtonSelected,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.primary
+                        : colors.cardMuted,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                    },
                   ]}
                   onPress={() => setRecurrence(option.value)}
                 >
                   <Text
                     style={[
                       styles.recurrenceText,
-                      isSelected && styles.recurrenceTextSelected,
+                      {
+                        color: isSelected
+                          ? colors.primaryText
+                          : colors.textSecondary,
+                      },
                     ]}
                   >
                     {option.label}
@@ -118,29 +153,58 @@ const EventFormModal = ({
             })}
           </View>
 
-          <Text style={styles.label}>Descripción</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Descripción
+          </Text>
           <TextInput
-            style={[styles.input, styles.textArea]}
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholder="Detalles o recordatorio adicional..."
+            placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={setDescription}
             multiline
           />
 
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {error && (
+            <Text style={[styles.errorText, { color: colors.dangerText }]}>
+              {error}
+            </Text>
+          )}
 
           <View style={styles.actions}>
             <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
+              style={[
+                styles.button,
+                styles.cancelButton,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={resetAndClose}
             >
-              <Text style={styles.cancelText}>Cancelar</Text>
+              <Text
+                style={[styles.cancelText, { color: colors.textSecondary }]}
+              >
+                Cancelar
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, styles.saveButton]}
+              style={[
+                styles.button,
+                styles.saveButton,
+                { backgroundColor: colors.primary },
+              ]}
               onPress={handleSave}
             >
-              <Text style={styles.saveText}>Guardar</Text>
+              <Text style={[styles.saveText, { color: colors.primaryText }]}>
+                Guardar
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -201,17 +265,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F9FAFB',
   },
-  recurrenceButtonSelected: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
-  },
   recurrenceText: {
     fontSize: 13,
     fontWeight: '600',
     color: '#374151',
-  },
-  recurrenceTextSelected: {
-    color: '#FFFFFF',
   },
   errorText: {
     color: '#DC2626',

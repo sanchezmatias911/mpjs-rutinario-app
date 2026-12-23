@@ -6,6 +6,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { Priority } from '../../types/models';
 
 interface HabitFormProps {
@@ -35,6 +36,7 @@ const HabitForm = ({
   onSubmit,
   onCancel,
 }: HabitFormProps) => {
+  const { colors } = useTheme();
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const [priority, setPriority] = useState<Priority>(initialPriority);
@@ -52,25 +54,53 @@ const HabitForm = ({
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Nombre del hábito *</Text>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
+      <Text style={[styles.label, { color: colors.textSecondary }]}>
+        Nombre del hábito *
+      </Text>
       <TextInput
-        style={styles.input}
+        style={[
+          styles.input,
+          {
+            backgroundColor: colors.inputBg,
+            borderColor: colors.border,
+            color: colors.text,
+          },
+        ]}
         placeholder="Ej. Hacer ejercicio"
+        placeholderTextColor={colors.textMuted}
         value={name}
         onChangeText={setName}
       />
 
-      <Text style={styles.label}>Descripción / Recordatorio</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>
+        Descripción / Recordatorio
+      </Text>
       <TextInput
-        style={[styles.input, styles.textArea]}
+        style={[
+          styles.input,
+          styles.textArea,
+          {
+            backgroundColor: colors.inputBg,
+            borderColor: colors.border,
+            color: colors.text,
+          },
+        ]}
         placeholder="¿Por qué quieres lograr este hábito?"
+        placeholderTextColor={colors.textMuted}
         value={description}
         onChangeText={setDescription}
         multiline
       />
 
-      <Text style={styles.label}>Prioridad</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>
+        Prioridad
+      </Text>
       <View style={styles.priorityRow}>
         {PRIORITIES.map((item) => {
           const isSelected = priority === item.value;
@@ -79,14 +109,23 @@ const HabitForm = ({
               key={item.value}
               style={[
                 styles.priorityButton,
-                isSelected && styles.priorityButtonSelected,
+                {
+                  backgroundColor: isSelected
+                    ? colors.primary
+                    : colors.cardMuted,
+                  borderColor: isSelected ? colors.primary : colors.border,
+                },
               ]}
               onPress={() => setPriority(item.value)}
             >
               <Text
                 style={[
                   styles.priorityText,
-                  isSelected && styles.priorityTextSelected,
+                  {
+                    color: isSelected
+                      ? colors.primaryText
+                      : colors.textSecondary,
+                  },
                 ]}
               >
                 {item.label}
@@ -96,22 +135,38 @@ const HabitForm = ({
         })}
       </View>
 
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && (
+        <Text style={[styles.errorText, { color: colors.dangerText }]}>
+          {error}
+        </Text>
+      )}
 
       <View style={styles.actions}>
         {onCancel && (
           <TouchableOpacity
-            style={[styles.button, styles.cancelButton]}
+            style={[
+              styles.button,
+              styles.cancelButton,
+              { backgroundColor: colors.cardMuted },
+            ]}
             onPress={onCancel}
           >
-            <Text style={styles.cancelText}>Cancelar</Text>
+            <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+              Cancelar
+            </Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
-          style={[styles.button, styles.saveButton]}
+          style={[
+            styles.button,
+            styles.saveButton,
+            { backgroundColor: colors.primary },
+          ]}
           onPress={handleSave}
         >
-          <Text style={styles.saveText}>{submitLabel}</Text>
+          <Text style={[styles.saveText, { color: colors.primaryText }]}>
+            {submitLabel}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -160,17 +215,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F9FAFB',
   },
-  priorityButtonSelected: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
-  },
   priorityText: {
     fontSize: 14,
     fontWeight: '600',
     color: '#374151',
-  },
-  priorityTextSelected: {
-    color: '#FFFFFF',
   },
   errorText: {
     color: '#DC2626',

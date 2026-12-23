@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { Task } from '../../types/models';
 
 interface TaskCardProps {
@@ -8,32 +9,71 @@ interface TaskCardProps {
 }
 
 const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
+  const { colors, isDark } = useTheme();
   const isDone = task.is_done === 1;
 
   return (
-    <View style={[styles.card, isDone && styles.cardDone]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: isDone ? colors.cardMuted : colors.card,
+          borderColor: colors.border,
+        },
+      ]}
+    >
       <TouchableOpacity
-        style={[styles.checkbox, isDone && styles.checkboxDone]}
+        style={[
+          styles.checkbox,
+          { borderColor: colors.primary },
+          isDone && styles.checkboxDone,
+        ]}
         onPress={() => onToggle(task)}
-        accessibilityLabel={isDone ? 'Marcar como pendiente' : 'Marcar como hecha'}
+        accessibilityLabel={
+          isDone ? 'Marcar como pendiente' : 'Marcar como hecha'
+        }
       >
         {isDone && <Text style={styles.checkmark}>✓</Text>}
       </TouchableOpacity>
 
       <View style={styles.content}>
-        <Text style={[styles.title, isDone && styles.textDone]}>
+        <Text
+          style={[
+            styles.title,
+            { color: isDone ? colors.textMuted : colors.text },
+            isDone && styles.textDone,
+          ]}
+        >
           {task.title}
         </Text>
 
         {task.description.length > 0 && (
-          <Text style={[styles.description, isDone && styles.textDone]}>
+          <Text
+            style={[
+              styles.description,
+              { color: isDone ? colors.textMuted : colors.textSecondary },
+              isDone && styles.textDone,
+            ]}
+          >
             {task.description}
           </Text>
         )}
 
         {task.habit_name && (
-          <View style={styles.habitBadge}>
-            <Text style={styles.habitBadgeText}>Hábito: {task.habit_name}</Text>
+          <View
+            style={[
+              styles.habitBadge,
+              { backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF' },
+            ]}
+          >
+            <Text
+              style={[
+                styles.habitBadgeText,
+                { color: isDark ? '#BFDBFE' : '#1D4ED8' },
+              ]}
+            >
+              Hábito: {task.habit_name}
+            </Text>
           </View>
         )}
       </View>
@@ -42,7 +82,9 @@ const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
         style={styles.deleteButton}
         onPress={() => onDelete(task.id)}
       >
-        <Text style={styles.deleteText}>Eliminar</Text>
+        <Text style={[styles.deleteText, { color: colors.dangerText }]}>
+          Eliminar
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -58,10 +100,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     borderWidth: 1,
     borderColor: '#E5E7EB',
-  },
-  cardDone: {
-    backgroundColor: '#F9FAFB',
-    borderColor: '#D1D5DB',
   },
   checkbox: {
     width: 24,
@@ -98,7 +136,6 @@ const styles = StyleSheet.create({
   },
   textDone: {
     textDecorationLine: 'line-through',
-    color: '#9CA3AF',
   },
   habitBadge: {
     alignSelf: 'flex-start',

@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { Habit } from '../../types/models';
 
 interface TaskFormModalProps {
@@ -27,6 +28,7 @@ const TaskFormModal = ({
   onClose,
   onSubmit,
 }: TaskFormModalProps) => {
+  const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [selectedHabitId, setSelectedHabitId] = useState<number | null>(null);
@@ -55,27 +57,52 @@ const TaskFormModal = ({
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.overlay}>
-        <View style={styles.container}>
-          <Text style={styles.heading}>Nueva tarea</Text>
+        <View style={[styles.container, { backgroundColor: colors.card }]}>
+          <Text style={[styles.heading, { color: colors.text }]}>
+            Nueva tarea
+          </Text>
 
-          <Text style={styles.label}>Nombre *</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Nombre *
+          </Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholder="Ej. Correr 30 minutos"
+            placeholderTextColor={colors.textMuted}
             value={title}
             onChangeText={setTitle}
           />
 
-          <Text style={styles.label}>Descripción</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Descripción
+          </Text>
           <TextInput
-            style={[styles.input, styles.textArea]}
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholder="Detalles opcionales..."
+            placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={setDescription}
             multiline
           />
 
-          <Text style={styles.label}>Vincular a un hábito (opcional)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Vincular a un hábito (opcional)
+          </Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -84,14 +111,26 @@ const TaskFormModal = ({
             <TouchableOpacity
               style={[
                 styles.chip,
-                selectedHabitId === null && styles.chipSelected,
+                {
+                  backgroundColor:
+                    selectedHabitId === null
+                      ? colors.primary
+                      : colors.cardMuted,
+                  borderColor:
+                    selectedHabitId === null ? colors.primary : colors.border,
+                },
               ]}
               onPress={() => setSelectedHabitId(null)}
             >
               <Text
                 style={[
                   styles.chipText,
-                  selectedHabitId === null && styles.chipTextSelected,
+                  {
+                    color:
+                      selectedHabitId === null
+                        ? colors.primaryText
+                        : colors.textSecondary,
+                  },
                 ]}
               >
                 Ninguno
@@ -103,13 +142,25 @@ const TaskFormModal = ({
               return (
                 <TouchableOpacity
                   key={habit.id}
-                  style={[styles.chip, isSelected && styles.chipSelected]}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.primary
+                        : colors.cardMuted,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                    },
+                  ]}
                   onPress={() => setSelectedHabitId(habit.id)}
                 >
                   <Text
                     style={[
                       styles.chipText,
-                      isSelected && styles.chipTextSelected,
+                      {
+                        color: isSelected
+                          ? colors.primaryText
+                          : colors.textSecondary,
+                      },
                     ]}
                   >
                     {habit.name}
@@ -119,20 +170,38 @@ const TaskFormModal = ({
             })}
           </ScrollView>
 
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {error && (
+            <Text style={[styles.errorText, { color: colors.dangerText }]}>
+              {error}
+            </Text>
+          )}
 
           <View style={styles.actions}>
             <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
+              style={[
+                styles.button,
+                styles.cancelButton,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={resetAndClose}
             >
-              <Text style={styles.cancelText}>Cancelar</Text>
+              <Text
+                style={[styles.cancelText, { color: colors.textSecondary }]}
+              >
+                Cancelar
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, styles.saveButton]}
+              style={[
+                styles.button,
+                styles.saveButton,
+                { backgroundColor: colors.primary },
+              ]}
               onPress={handleSave}
             >
-              <Text style={styles.saveText}>Guardar</Text>
+              <Text style={[styles.saveText, { color: colors.primaryText }]}>
+                Guardar
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -192,17 +261,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
     backgroundColor: '#F9FAFB',
   },
-  chipSelected: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
-  },
   chipText: {
     fontSize: 13,
     color: '#374151',
     fontWeight: '500',
-  },
-  chipTextSelected: {
-    color: '#FFFFFF',
   },
   errorText: {
     color: '#DC2626',
