@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+    Keyboard,
     ScrollView,
     StyleSheet,
     Text,
@@ -51,16 +52,17 @@ const HabitForm = ({
   );
   const [error, setError] = useState<string | null>(null);
 
-  const handleSave = async () => {
-    try {
-      setError(null);
-      await onSubmit(name, description, priority, selectedGoalId);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'No se pudo guardar el hábito.'
-      );
-    }
-  };
+ const handleSave = async () => {
+  Keyboard.dismiss();
+  try {
+    setError(null);
+    await onSubmit(name, description, priority, selectedGoalId);
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : 'No se pudo guardar el hábito.'
+    );
+  }
+};
 
   return (
     <View
