@@ -24,6 +24,8 @@ import {
 import { Habit, Task } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
+type TaskFilter = 'pending' | 'done';
+
 const RoutineScreen = () => {
   const db = useSQLiteContext();
   const { colors, isDark } = useTheme();
@@ -32,6 +34,7 @@ const RoutineScreen = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState<TaskFilter>('pending');
 
   const loadData = useCallback(async () => {
     const [dates, dayTasks, allHabits] = await Promise.all([
@@ -48,6 +51,23 @@ const RoutineScreen = () => {
     useCallback(() => {
       loadData();
     }, [loadData])
+  );
+
+  const pendingCount = useMemo(
+    () => tasks.filter((t) => t.is_done === 0).length,
+    [tasks]
+  );
+  const doneCount = useMemo(
+    () => tasks.filter((t) => t.is_done === 1).length,
+    [tasks]
+  );
+
+  const filteredTasks = useMemo(
+    () =>
+      tasks.filter((t) =>
+        activeTab === 'pending' ? t.is_done === 0 : t.is_done === 1
+      ),
+    [tasks, activeTab]
   );
 
   const markedDates = useMemo(() => {
@@ -135,8 +155,56 @@ const RoutineScreen = () => {
         {formatReadableDate(selectedDate)}
       </Text>
 
+      <View
+        style={[
+          styles.segmentedBox,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <TouchableOpacity
+          style={[
+            styles.segmentButton,
+            activeTab === 'pending' && { backgroundColor: colors.primary },
+          ]}
+          onPress={() => setActiveTab('pending')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color:
+                  activeTab === 'pending'
+                    ? colors.primaryText
+                    : colors.textSecondary,
+              },
+            ]}
+          >
+            Pendientes ({pendingCount})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.segmentButton,
+            activeTab === 'done' && { backgroundColor: '#16A34A' },
+          ]}
+          onPress={() => setActiveTab('done')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color: activeTab === 'done' ? '#FFFFFF' : colors.textSecondary,
+              },
+            ]}
+          >
+            Hechas ({doneCount})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
-        data={tasks}
+        data={filteredTasks}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
@@ -154,10 +222,14 @@ const RoutineScreen = () => {
             ]}
           >
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              No hay tareas para este día
+              {activeTab === 'pending'
+                ? 'No hay tareas pendientes'
+                : 'Todavía no completaste tareas'}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-              Toca "+ Nueva tarea" para empezar a organizarte.
+              {activeTab === 'pending'
+                ? 'Toca "+ Nueva tarea" para empezar a organizarte.'
+                : 'Marca una tarea como hecha para verla aquí.'}
             </Text>
           </View>
         }
@@ -195,6 +267,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'capitalize',
     marginBottom: 10,
+  },
+  segmentedBox: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    marginBottom: 12,
+    gap: 6,
+  },
+  segmentButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  segmentText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   listContent: { paddingBottom: 90 },
   emptyBox: {

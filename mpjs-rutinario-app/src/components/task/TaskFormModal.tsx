@@ -106,6 +106,7 @@ const TaskFormModal = ({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             style={styles.habitsRow}
           >
             <TouchableOpacity

@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
     Alert,
     FlatList,
@@ -22,6 +22,8 @@ import {
 import { Habit, Task } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
+type TaskFilter = 'pending' | 'done';
+
 const DayTasksScreen = () => {
   const db = useSQLiteContext();
   const { colors } = useTheme();
@@ -31,6 +33,7 @@ const DayTasksScreen = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState<TaskFilter>('pending');
 
   const loadData = useCallback(async () => {
     const [dayTasks, allHabits] = await Promise.all([
@@ -45,6 +48,23 @@ const DayTasksScreen = () => {
     useCallback(() => {
       loadData();
     }, [loadData])
+  );
+
+  const pendingCount = useMemo(
+    () => tasks.filter((t) => t.is_done === 0).length,
+    [tasks]
+  );
+  const doneCount = useMemo(
+    () => tasks.filter((t) => t.is_done === 1).length,
+    [tasks]
+  );
+
+  const filteredTasks = useMemo(
+    () =>
+      tasks.filter((t) =>
+        activeTab === 'pending' ? t.is_done === 0 : t.is_done === 1
+      ),
+    [tasks, activeTab]
   );
 
   const handleAddTask = async (
@@ -83,8 +103,56 @@ const DayTasksScreen = () => {
         {formatReadableDate(date)}
       </Text>
 
+      <View
+        style={[
+          styles.segmentedBox,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <TouchableOpacity
+          style={[
+            styles.segmentButton,
+            activeTab === 'pending' && { backgroundColor: colors.primary },
+          ]}
+          onPress={() => setActiveTab('pending')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color:
+                  activeTab === 'pending'
+                    ? colors.primaryText
+                    : colors.textSecondary,
+              },
+            ]}
+          >
+            Pendientes ({pendingCount})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.segmentButton,
+            activeTab === 'done' && { backgroundColor: '#16A34A' },
+          ]}
+          onPress={() => setActiveTab('done')}
+        >
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color: activeTab === 'done' ? '#FFFFFF' : colors.textSecondary,
+              },
+            ]}
+          >
+            Hechas ({doneCount})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
-        data={tasks}
+        data={filteredTasks}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
@@ -102,10 +170,14 @@ const DayTasksScreen = () => {
             ]}
           >
             <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              No hay tareas para este día
+              {activeTab === 'pending'
+                ? 'No hay tareas pendientes'
+                : 'Todavía no completaste tareas'}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-              Toca el botón "+ Nueva tarea" para empezar a organizarte.
+              {activeTab === 'pending'
+                ? 'Toca "+ Nueva tarea" para agregar una.'
+                : 'Marca una tarea como hecha para verla aquí.'}
             </Text>
           </View>
         }
@@ -131,28 +203,42 @@ const DayTasksScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6', padding: 16 },
+  container: { flex: 1, padding: 16 },
   dateTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#374151',
     textTransform: 'capitalize',
     marginBottom: 12,
   },
+  segmentedBox: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    marginBottom: 14,
+    gap: 6,
+  },
+  segmentButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  segmentText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
   listContent: { paddingBottom: 90 },
   emptyBox: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginTop: 12,
+    marginTop: 8,
   },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: '#111827' },
+  emptyTitle: { fontSize: 16, fontWeight: '600' },
   emptySubtitle: {
     fontSize: 13,
-    color: '#6B7280',
     marginTop: 4,
     textAlign: 'center',
   },
@@ -160,13 +246,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 20,
     bottom: 24,
-    backgroundColor: '#2563EB',
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderRadius: 28,
     elevation: 4,
   },
-  fabText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  fabText: { fontWeight: '700', fontSize: 15 },
 });
 
 export default DayTasksScreen;

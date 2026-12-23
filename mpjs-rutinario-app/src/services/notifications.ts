@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { EventRecurrence } from '../types/models';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -13,25 +14,36 @@ Notifications.setNotificationHandler({
 
 export async function requestNotificationPermissions(): Promise<boolean> {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('events', {
-      name: 'Eventos importantes',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-    });
+    try {
+      await Notifications.setNotificationChannelAsync('events', {
+        name: 'Eventos importantes',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+    } catch (err) {
+      console.warn(
+        'No se pudo configurar el canal de notificaciones (limitación de Expo Go):',
+        err
+      );
+      return false;
+    }
   }
 
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
+  try {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
 
-  if (existingStatus !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+
+    return finalStatus === 'granted';
+  } catch (err) {
+    console.warn('No se pudieron solicitar permisos de notificación:', err);
+    return false;
   }
-
-  return finalStatus === 'granted';
 }
-
-import { EventRecurrence } from '../types/models';
 
 export async function scheduleEventNotification(
   title: string,
@@ -40,57 +52,66 @@ export async function scheduleEventNotification(
   timeHHMM: string,
   recurrence: EventRecurrence = 'none'
 ): Promise<string | null> {
-  const hasPermission = await requestNotificationPermissions();
-  if (!hasPermission) return null;
+  try {
+    const hasPermission = await requestNotificationPermissions();
+    if (!hasPermission) return null;
 
-  const [year, month, day] = dateISO.split('-').map(Number);
-  const [hour, minute] = timeHHMM.split(':').map(Number);
-  const triggerDate = new Date(year, month - 1, day, hour, minute, 0);
-  const channelId = Platform.OS === 'android' ? 'events' : undefined;
+    const [year, month, day] = dateISO.split('-').map(Number);
+    const [hour, minute] = timeHHMM.split(':').map(Number);
+    const triggerDate = new Date(year, month - 1, day, hour, minute, 0);
+    const channelId = Platform.OS === 'android' ? 'events' : undefined;
 
-  let trigger: Notifications.NotificationTriggerInput;
+    let trigger: Notifications.NotificationTriggerInput;
 
-  if (recurrence === 'daily') {
-    trigger = {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
-      channelId,
-    };
-  } else if (recurrence === 'weekly') {
-    // expo-notifications usa 1 = Domingo ... 7 = Sábado
-    const weekday = triggerDate.getDay() + 1;
-    trigger = {
-      type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-      weekday,
-      hour,
-      minute,
-      channelId,
-    };
-  } else {
-    if (triggerDate.getTime() <= Date.now()) {
-      return null;
+    if (recurrence === 'daily') {
+      trigger = {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour,
+        minute,
+        channelId,
+      };
+    } else if (recurrence === 'weekly') {
+      // expo-notifications usa 1 = Domingo ... 7 = Sábado
+      const weekday = triggerDate.getDay() + 1;
+      trigger = {
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+        weekday,
+        hour,
+        minute,
+        channelId,
+      };
+    } else {
+      if (triggerDate.getTime() <= Date.now()) {
+        return null;
+      }
+      trigger = {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate,
+        channelId,
+      };
     }
-    trigger = {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: triggerDate,
-      channelId,
-    };
-  }
 
-  return Notifications.scheduleNotificationAsync({
-    content: {
-      title: `📅 ${title}`,
-      body: description.trim() || 'Tienes un evento importante programado.',
-      sound: true,
-    },
-    trigger,
-  });
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `📅 ${title}`,
+        body: description.trim() || 'Tienes un evento importante programado.',
+        sound: true,
+      },
+      trigger,
+    });
+  } catch (err) {
+    console.warn('No se pudo programar la notificación local:', err);
+    return null;
+  }
 }
 
 export async function cancelEventNotification(
   notificationId: string | null
 ): Promise<void> {
   if (!notificationId) return;
-  await Notifications.cancelScheduledNotificationAsync(notificationId);
+  try {
+    await Notifications.cancelScheduledNotificationAsync(notificationId);
+  } catch (err) {
+    console.warn('No se pudo cancelar la notificación:', err);
+  }
 }

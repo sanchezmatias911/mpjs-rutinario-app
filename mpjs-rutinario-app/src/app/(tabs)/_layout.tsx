@@ -28,7 +28,7 @@ const TabsLayout = () => {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Usuario',
+          title: 'Vos',
           tabBarIcon: ({ color, size }) => (
             <UserIcon width={size} height={size} color={color} />
           ),

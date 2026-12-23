@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import {
     Alert,
+    Keyboard,
     ScrollView,
     StyleSheet,
     Switch,
@@ -22,14 +23,20 @@ const SettingsScreen = () => {
   const { isDark, colors, toggleTheme } = useTheme();
 
   const [name, setName] = useState('');
-  const [bio, setBio] = useState('');
+  const [newPhrase, setNewPhrase] = useState('');
+  const [phrases, setPhrases] = useState<string[]>([]);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const loadProfile = useCallback(async () => {
     const profile = await getUserProfile(db);
     if (profile) {
       setName(profile.name);
-      setBio(profile.bio);
+      const splitPhrases = profile.bio
+        .split(/\r?\n+/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      setPhrases(splitPhrases);
     }
   }, [db]);
 
@@ -39,10 +46,64 @@ const SettingsScreen = () => {
     }, [loadProfile])
   );
 
+  const handleAddOrUpdatePhrase = () => {
+    const clean = newPhrase.trim();
+    if (!clean) return;
+
+    if (editingIndex !== null) {
+      setPhrases((prev) =>
+        prev.map((item, i) => (i === editingIndex ? clean : item))
+      );
+      setEditingIndex(null);
+    } else {
+      setPhrases((prev) => [...prev, clean]);
+    }
+
+    setNewPhrase('');
+    Keyboard.dismiss();
+  };
+
+  const handleStartEdit = (index: number) => {
+    setEditingIndex(index);
+    setNewPhrase(phrases[index]);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingIndex(null);
+    setNewPhrase('');
+    Keyboard.dismiss();
+  };
+
+  const handleRemovePhrase = (index: number) => {
+    setPhrases((prev) => prev.filter((_, i) => i !== index));
+    if (editingIndex === index) {
+      setEditingIndex(null);
+      setNewPhrase('');
+    } else if (editingIndex !== null && index < editingIndex) {
+      setEditingIndex(editingIndex - 1);
+    }
+  };
+
   const handleSaveProfile = async () => {
+    Keyboard.dismiss();
     try {
       setIsSaving(true);
-      await saveUserProfile(db, name, bio);
+      const pending = newPhrase.trim();
+      let finalPhrases = phrases;
+
+      if (pending) {
+        finalPhrases =
+          editingIndex !== null
+            ? phrases.map((item, i) => (i === editingIndex ? pending : item))
+            : [...phrases, pending];
+      }
+
+      const bioToSave = finalPhrases.join('\n');
+
+      await saveUserProfile(db, name, bioToSave);
+      setPhrases(finalPhrases);
+      setNewPhrase('');
+      setEditingIndex(null);
       Alert.alert('Guardado', 'Tu perfil se actualizó correctamente.');
     } catch (err) {
       Alert.alert(
@@ -58,6 +119,7 @@ const SettingsScreen = () => {
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
     >
       <View
         style={[
@@ -88,24 +150,111 @@ const SettingsScreen = () => {
         />
 
         <Text style={[styles.label, { color: colors.textSecondary }]}>
-          Descripción / Objetivos
+          Frases / Objetivos
         </Text>
-        <TextInput
-          style={[
-            styles.input,
-            styles.textArea,
-            {
-              backgroundColor: colors.inputBg,
-              borderColor: colors.border,
-              color: colors.text,
-            },
-          ]}
-          value={bio}
-          onChangeText={setBio}
-          placeholder="Sobre ti o tus metas..."
-          placeholderTextColor={colors.textMuted}
-          multiline
-        />
+
+        <View style={styles.addRow}>
+          <TextInput
+            style={[
+              styles.input,
+              styles.addInput,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor:
+                  editingIndex !== null ? colors.primary : colors.border,
+                color: colors.text,
+              },
+            ]}
+            value={newPhrase}
+            onChangeText={setNewPhrase}
+            placeholder={
+              editingIndex !== null
+                ? 'Edita la frase...'
+                : 'Escribe una frase...'
+            }
+            placeholderTextColor={colors.textMuted}
+            onSubmitEditing={handleAddOrUpdatePhrase}
+            returnKeyType="done"
+          />
+          <TouchableOpacity
+            style={[
+              styles.addButton,
+              {
+                backgroundColor: colors.primary,
+                opacity: newPhrase.trim().length === 0 ? 0.5 : 1,
+              },
+            ]}
+            onPress={handleAddOrUpdatePhrase}
+            disabled={newPhrase.trim().length === 0}
+          >
+            <Text style={[styles.addButtonText, { color: colors.primaryText }]}>
+              {editingIndex !== null ? 'Actualizar' : 'Agregar'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {editingIndex !== null && (
+          <TouchableOpacity
+            style={styles.cancelEditButton}
+            onPress={handleCancelEdit}
+          >
+            <Text style={[styles.cancelEditText, { color: colors.textMuted }]}>
+              Cancelar edición
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {phrases.length > 0 && (
+          <View style={styles.phrasesList}>
+            {phrases.map((phrase, index) => {
+              const isEditing = editingIndex === index;
+              return (
+                <View
+                  key={`${phrase}-${index}`}
+                  style={[
+                    styles.phraseItem,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: isEditing ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[styles.phraseText, { color: colors.text }]}
+                    numberOfLines={2}
+                  >
+                    • {phrase}
+                  </Text>
+                  <View style={styles.phraseActions}>
+                    <TouchableOpacity
+                      style={styles.actionButton}
+                      onPress={() => handleStartEdit(index)}
+                    >
+                      <Text
+                        style={[styles.editText, { color: colors.primary }]}
+                      >
+                        Editar
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.actionButton}
+                      onPress={() => handleRemovePhrase(index)}
+                    >
+                      <Text
+                        style={[
+                          styles.removeText,
+                          { color: colors.dangerText },
+                        ]}
+                      >
+                        Quitar
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
 
         <TouchableOpacity
           style={[
@@ -171,16 +320,79 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 12,
     fontSize: 15,
-    marginBottom: 14,
+    marginBottom: 12,
   },
-  textArea: {
-    minHeight: 80,
-    textAlignVertical: 'top',
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  addInput: {
+    flex: 1,
+    marginBottom: 0,
+  },
+  addButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  cancelEditButton: {
+    alignSelf: 'flex-start',
+    marginBottom: 10,
+    marginTop: -4,
+  },
+  cancelEditText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  phrasesList: {
+    gap: 8,
+    marginBottom: 16,
+  },
+  phraseItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 10,
+  },
+  phraseText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  phraseActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  actionButton: {
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  },
+  editText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  removeText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   saveButton: {
     paddingVertical: 13,
     borderRadius: 10,
     alignItems: 'center',
+    marginTop: 4,
   },
   saveButtonText: {
     fontWeight: '700',
