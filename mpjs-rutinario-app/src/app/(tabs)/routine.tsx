@@ -3,12 +3,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
+import { useTheme } from '../../context/ThemeContext';
 import { getTaskDates } from '../../database/service/task.sevice';
 import { getTodayISO } from '../../utils/date';
 
 const RoutineScreen = () => {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, isDark } = useTheme();
   const [datesWithTasks, setDatesWithTasks] = useState<string[]>([]);
   const todayISO = getTodayISO();
 
@@ -26,39 +28,55 @@ const RoutineScreen = () => {
   const markedDates = useMemo(() => {
     const marks: Record<
       string,
-      { marked?: boolean; dotColor?: string; selected?: boolean; selectedColor?: string }
+      {
+        marked?: boolean;
+        dotColor?: string;
+        selected?: boolean;
+        selectedColor?: string;
+      }
     > = {};
 
     datesWithTasks.forEach((date) => {
-      marks[date] = { marked: true, dotColor: '#2563EB' };
+      marks[date] = { marked: true, dotColor: colors.primary };
     });
 
     marks[todayISO] = {
       ...marks[todayISO],
       selected: true,
-      selectedColor: '#2563EB',
+      selectedColor: colors.primary,
     };
 
     return marks;
-  }, [datesWithTasks, todayISO]);
+  }, [datesWithTasks, todayISO, colors.primary]);
 
   const handleDayPress = (day: DateData) => {
     router.push(`/day/${day.dateString}`);
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.hint}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.hint, { color: colors.textSecondary }]}>
         Selecciona un día para ver o cargar sus tareas.
       </Text>
-      <View style={styles.calendarCard}>
+      <View
+        style={[
+          styles.calendarCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
         <Calendar
+          key={isDark ? 'dark' : 'light'}
           markedDates={markedDates}
           onDayPress={handleDayPress}
           theme={{
-            todayTextColor: '#2563EB',
-            arrowColor: '#2563EB',
-            dotColor: '#2563EB',
+            calendarBackground: colors.card,
+            dayTextColor: colors.text,
+            monthTextColor: colors.text,
+            textSectionTitleColor: colors.textMuted,
+            todayTextColor: colors.primary,
+            arrowColor: colors.primary,
+            dotColor: colors.primary,
+            textDisabledColor: colors.textMuted,
           }}
         />
       </View>

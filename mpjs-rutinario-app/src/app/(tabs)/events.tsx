@@ -12,6 +12,7 @@ import {
 import { Calendar, DateData } from 'react-native-calendars';
 import EventCard from '../../components/events/EventCard';
 import EventFormModal from '../../components/events/EventFormModal';
+import { useTheme } from '../../context/ThemeContext';
 import {
   addEvent,
   getEventDates,
@@ -27,6 +28,7 @@ import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const EventsScreen = () => {
   const db = useSQLiteContext();
+  const { colors, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [events, setEvents] = useState<ImportantEvent[]>([]);
   const [eventDates, setEventDates] = useState<string[]>([]);
@@ -65,11 +67,11 @@ const EventsScreen = () => {
     marks[selectedDate] = {
       ...marks[selectedDate],
       selected: true,
-      selectedColor: '#2563EB',
+      selectedColor: colors.primary,
     };
 
     return marks;
-  }, [eventDates, selectedDate]);
+  }, [eventDates, selectedDate, colors.primary]);
 
   const handleDayPress = (day: DateData) => {
     setSelectedDate(day.dateString);
@@ -120,19 +122,32 @@ const EventsScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.calendarCard}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.calendarCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
         <Calendar
+          key={isDark ? 'dark' : 'light'}
           markedDates={markedDates}
           onDayPress={handleDayPress}
           theme={{
-            todayTextColor: '#2563EB',
-            arrowColor: '#2563EB',
+            calendarBackground: colors.card,
+            dayTextColor: colors.text,
+            monthTextColor: colors.text,
+            textSectionTitleColor: colors.textMuted,
+            todayTextColor: colors.primary,
+            arrowColor: colors.primary,
+            textDisabledColor: colors.textMuted,
           }}
         />
       </View>
 
-      <Text style={styles.dateTitle}>{formatReadableDate(selectedDate)}</Text>
+      <Text style={[styles.dateTitle, { color: colors.textSecondary }]}>
+        {formatReadableDate(selectedDate)}
+      </Text>
 
       <FlatList
         data={events}
@@ -142,9 +157,16 @@ const EventsScreen = () => {
           <EventCard event={item} onDelete={handleDeleteEvent} />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Sin eventos para este día</Text>
-            <Text style={styles.emptySubtitle}>
+          <View
+            style={[
+              styles.emptyBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              Sin eventos para este día
+            </Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
               Toca "+ Nuevo evento" para agendar un recordatorio.
             </Text>
           </View>
@@ -152,10 +174,12 @@ const EventsScreen = () => {
       />
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: colors.primary }]}
         onPress={() => setModalVisible(true)}
       >
-        <Text style={styles.fabText}>+ Nuevo evento</Text>
+        <Text style={[styles.fabText, { color: colors.primaryText }]}>
+          + Nuevo evento
+        </Text>
       </TouchableOpacity>
 
       <EventFormModal

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import TaskCard from '../../components/task/TaskCard';
 import TaskFormModal from '../../components/task/TaskFormModal';
+import { useTheme } from '../../context/ThemeContext';
 import { listHabits } from '../../database/service/habits.service';
 import {
     addTask,
@@ -23,6 +24,7 @@ import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const DayTasksScreen = () => {
   const db = useSQLiteContext();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ date?: string }>();
   const date = typeof params.date === 'string' ? params.date : getTodayISO();
 
@@ -74,10 +76,12 @@ const DayTasksScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: date }} />
 
-      <Text style={styles.dateTitle}>{formatReadableDate(date)}</Text>
+      <Text style={[styles.dateTitle, { color: colors.textSecondary }]}>
+        {formatReadableDate(date)}
+      </Text>
 
       <FlatList
         data={tasks}
@@ -91,9 +95,16 @@ const DayTasksScreen = () => {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No hay tareas para este día</Text>
-            <Text style={styles.emptySubtitle}>
+          <View
+            style={[
+              styles.emptyBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              No hay tareas para este día
+            </Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
               Toca el botón "+ Nueva tarea" para empezar a organizarte.
             </Text>
           </View>
@@ -101,10 +112,12 @@ const DayTasksScreen = () => {
       />
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: colors.primary }]}
         onPress={() => setModalVisible(true)}
       >
-        <Text style={styles.fabText}>+ Nueva tarea</Text>
+        <Text style={[styles.fabText, { color: colors.primaryText }]}>
+          + Nueva tarea
+        </Text>
       </TouchableOpacity>
 
       <TaskFormModal

@@ -1,13 +1,22 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import ThemeProvider, { useTheme } from '../context/ThemeContext';
 import { DB_NAME, initDatabase } from '../database/database';
 
-const RootLayout = () => {
+const AppStack = () => {
+  const { isDark, colors } = useTheme();
+
   return (
-    <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
-      <StatusBar style="dark" />
-      <Stack>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.card },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="day/[date]"
@@ -22,7 +31,17 @@ const RootLayout = () => {
           options={{ title: 'Nuevo hábito', presentation: 'modal' }}
         />
       </Stack>
-    </SQLiteProvider>
+    </>
+  );
+};
+
+const RootLayout = () => {
+  return (
+    <ThemeProvider>
+      <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
+        <AppStack />
+      </SQLiteProvider>
+    </ThemeProvider>
   );
 };
 

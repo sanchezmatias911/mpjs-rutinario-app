@@ -5,11 +5,13 @@ import {
   Alert,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { getTodayTasksSummary } from '../../database/service/task.sevice';
 import {
   getUserProfile,
@@ -26,6 +28,8 @@ const UserScreen = () => {
   const [bio, setBio] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [summary, setSummary] = useState({ total: 0, done: 0, pending: 0 });
+
+  const { isDark, colors, toggleTheme } = useTheme();
 
   const loadData = useCallback(async () => {
     const [profile, todaySummary] = await Promise.all([
@@ -60,88 +64,188 @@ const UserScreen = () => {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>PERFIL</Text>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          PERFIL
+        </Text>
 
         {isEditing ? (
           <>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
               value={name}
               onChangeText={setName}
               placeholder="Tu nombre"
+              placeholderTextColor={colors.textMuted}
             />
             <TextInput
-              style={[styles.input, styles.textArea]}
+              style={[
+                styles.input,
+                styles.textArea,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
               value={bio}
               onChangeText={setBio}
               placeholder="Sobre ti o tus metas..."
+              placeholderTextColor={colors.textMuted}
               multiline
             />
             <View style={styles.row}>
               <TouchableOpacity
-                style={[styles.button, styles.secondaryButton]}
+                style={[
+                  styles.button,
+                  styles.secondaryButton,
+                  { backgroundColor: colors.cardMuted },
+                ]}
                 onPress={() => {
                   setIsEditing(false);
                   loadData();
                 }}
               >
-                <Text style={styles.secondaryButtonText}>Cancelar</Text>
+                <Text
+                  style={[
+                    styles.secondaryButtonText,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Cancelar
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.button, styles.primaryButton]}
+                style={[
+                  styles.button,
+                  styles.primaryButton,
+                  { backgroundColor: colors.primary },
+                ]}
                 onPress={handleSaveProfile}
               >
-                <Text style={styles.primaryButtonText}>Guardar</Text>
+                <Text
+                  style={[
+                    styles.primaryButtonText,
+                    { color: colors.primaryText },
+                  ]}
+                >
+                  Guardar
+                </Text>
               </TouchableOpacity>
             </View>
           </>
         ) : (
           <>
-            <Text style={styles.name}>{name || 'Tu Nombre'}</Text>
-            <Text style={styles.bio}>
+            <Text style={[styles.name, { color: colors.text }]}>
+              {name || 'Tu Nombre'}
+            </Text>
+            <Text style={[styles.bio, { color: colors.textSecondary }]}>
               {bio || 'Agrega una breve descripción sobre tus objetivos.'}
             </Text>
             <TouchableOpacity
               style={styles.editLink}
               onPress={() => setIsEditing(true)}
             >
-              <Text style={styles.editLinkText}>Editar perfil</Text>
+              <Text style={[styles.editLinkText, { color: colors.primary }]}>
+                Editar perfil
+              </Text>
             </TouchableOpacity>
           </>
         )}
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>TAREAS DE HOY</Text>
-        <Text style={styles.dateText}>{formatReadableDate(todayISO)}</Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          TAREAS DE HOY
+        </Text>
+        <Text style={[styles.dateText, { color: colors.textSecondary }]}>
+          {formatReadableDate(todayISO)}
+        </Text>
 
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{summary.total}</Text>
-            <Text style={styles.statLabel}>Total</Text>
+          <View
+            style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+          >
+            <Text style={[styles.statNumber, { color: colors.text }]}>
+              {summary.total}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+              Total
+            </Text>
           </View>
-          <View style={styles.statBox}>
+          <View
+            style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+          >
             <Text style={[styles.statNumber, { color: '#16A34A' }]}>
               {summary.done}
             </Text>
-            <Text style={styles.statLabel}>Hechas</Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+              Hechas
+            </Text>
           </View>
-          <View style={styles.statBox}>
+          <View
+            style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+          >
             <Text style={[styles.statNumber, { color: '#D97706' }]}>
               {summary.pending}
             </Text>
-            <Text style={styles.statLabel}>Pendientes</Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+              Pendientes
+            </Text>
           </View>
         </View>
 
         <TouchableOpacity
-          style={styles.ctaButton}
+          style={[styles.ctaButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push(`/day/${todayISO}`)}
         >
-          <Text style={styles.ctaButtonText}>Ir a las tareas de hoy</Text>
+          <Text style={[styles.ctaButtonText, { color: colors.primaryText }]}>
+            Ir a las tareas de hoy
+          </Text>
         </TouchableOpacity>
+      </View>
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          APARIENCIA
+        </Text>
+        <View style={styles.themeRow}>
+          <Text style={[styles.themeLabel, { color: colors.text }]}>
+            Modo oscuro
+          </Text>
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ false: '#D1D5DB', true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
       </View>
     </ScrollView>
   );
@@ -218,6 +322,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  themeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  themeLabel: { fontSize: 16, fontWeight: '600' },
 });
 
 export default UserScreen;

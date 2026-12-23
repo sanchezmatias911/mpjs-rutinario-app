@@ -1,17 +1,26 @@
 import { Tabs } from 'expo-router';
 import {
-    EventsIcon,
-    HabitsIcon,
-    RoutineIcon,
-    UserIcon,
+  EventsIcon,
+  HabitsIcon,
+  RoutineIcon,
+  UserIcon,
 } from '../../../assets/icons';
+import { useTheme } from '../../context/ThemeContext';
 
 const TabsLayout = () => {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#2563EB',
-        tabBarInactiveTintColor: '#6B7280',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.tabBarInactive,
+        tabBarStyle: {
+          backgroundColor: colors.tabBarBg,
+          borderTopColor: colors.border,
+        },
+        headerStyle: { backgroundColor: colors.card },
+        headerTintColor: colors.text,
         headerTitleAlign: 'center',
       }}
     >

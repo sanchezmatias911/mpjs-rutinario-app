@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
 import TaskCard from '../../components/task/TaskCard';
+import { useTheme } from '../../context/ThemeContext';
 import {
     getHabitDetail,
     getHabitStatus,
@@ -38,6 +39,7 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 const HabitDetailScreen = () => {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ id?: string }>();
   const habitId = Number(params.id);
 
@@ -110,8 +112,10 @@ const HabitDetailScreen = () => {
 
   if (!habit) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.notFoundText}>Hábito no encontrado.</Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Text style={[styles.notFoundText, { color: colors.textMuted }]}>
+          Hábito no encontrado.
+        </Text>
       </View>
     );
   }
@@ -119,7 +123,10 @@ const HabitDetailScreen = () => {
   const statusInfo = getHabitStatus(habit);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       <Stack.Screen options={{ title: habit.name }} />
 
       {isEditing ? (
@@ -133,47 +140,86 @@ const HabitDetailScreen = () => {
         />
       ) : (
         <>
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>HÁBITO</Text>
-            <Text style={styles.title}>{habit.name}</Text>
-            <Text style={styles.description}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              HÁBITO
+            </Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {habit.name}
+            </Text>
+            <Text style={[styles.description, { color: colors.textSecondary }]}>
               {habit.description || 'Sin descripción cargada.'}
             </Text>
-            <Text style={styles.priorityText}>
+            <Text style={[styles.priorityText, { color: colors.primary }]}>
               Prioridad: {PRIORITY_LABEL[habit.priority]}
             </Text>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>PROGRESO Y CONSTANCIA</Text>
-            <Text style={styles.statusText}>{statusInfo.label}</Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              PROGRESO Y CONSTANCIA
+            </Text>
+            <Text style={[styles.statusText, { color: colors.text }]}>
+              {statusInfo.label}
+            </Text>
 
             <View style={styles.statsRow}>
-              <View style={styles.statBox}>
+              <View
+                style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+              >
                 <Text style={[styles.statNumber, { color: '#16A34A' }]}>
                   {habit.completed_count}
                 </Text>
-                <Text style={styles.statLabel}>Completadas</Text>
+                <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+                  Completadas
+                </Text>
               </View>
-              <View style={styles.statBox}>
+              <View
+                style={[styles.statBox, { backgroundColor: colors.cardMuted }]}
+              >
                 <Text style={[styles.statNumber, { color: '#D97706' }]}>
                   {habit.pending_count}
                 </Text>
-                <Text style={styles.statLabel}>Pendientes</Text>
+                <Text style={[styles.statLabel, { color: colors.textMuted }]}>
+                  Pendientes
+                </Text>
               </View>
             </View>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>HISTORIAL DE TAREAS</Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+              HISTORIAL DE TAREAS
+            </Text>
             {history.length === 0 ? (
-              <Text style={styles.description}>
+              <Text
+                style={[styles.description, { color: colors.textSecondary }]}
+              >
                 Aún no hay tareas vinculadas a este hábito.
               </Text>
             ) : (
               history.map((task) => (
                 <View key={task.id} style={styles.historyItem}>
-                  <Text style={styles.historyDate}>{task.date}</Text>
+                  <Text
+                    style={[styles.historyDate, { color: colors.textMuted }]}
+                  >
+                    {task.date}
+                  </Text>
                   <TaskCard
                     task={task}
                     onToggle={handleToggleTask}
@@ -186,16 +232,35 @@ const HabitDetailScreen = () => {
 
           <View style={styles.actions}>
             <TouchableOpacity
-              style={[styles.button, styles.editButton]}
+              style={[
+                styles.button,
+                styles.editButton,
+                { backgroundColor: colors.primary },
+              ]}
               onPress={() => setIsEditing(true)}
             >
-              <Text style={styles.editButtonText}>Editar hábito</Text>
+              <Text
+                style={[styles.editButtonText, { color: colors.primaryText }]}
+              >
+                Editar hábito
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, styles.deleteButton]}
+              style={[
+                styles.button,
+                styles.deleteButton,
+                {
+                  backgroundColor: colors.dangerBg,
+                  borderColor: colors.dangerBorder,
+                },
+              ]}
               onPress={handleDelete}
             >
-              <Text style={styles.deleteButtonText}>Eliminar hábito</Text>
+              <Text
+                style={[styles.deleteButtonText, { color: colors.dangerText }]}
+              >
+                Eliminar hábito
+              </Text>
             </TouchableOpacity>
           </View>
         </>

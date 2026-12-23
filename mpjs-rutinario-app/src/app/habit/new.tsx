@@ -2,12 +2,14 @@ import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ScrollView, StyleSheet } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
+import { useTheme } from '../../context/ThemeContext';
 import { createHabit } from '../../database/service/habits.service';
 import { Priority } from '../../types/models';
 
 const NewHabitScreen = () => {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors } = useTheme();
 
   const handleCreate = async (
     name: string,
@@ -19,7 +21,10 @@ const NewHabitScreen = () => {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       <HabitForm
         submitLabel="Crear hábito"
         onSubmit={handleCreate}

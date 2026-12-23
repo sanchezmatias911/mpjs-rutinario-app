@@ -9,12 +9,14 @@ import {
   View,
 } from 'react-native';
 import HabitCard from '../../components/habits/HabitCard';
+import { useTheme } from '../../context/ThemeContext';
 import { listHabitsWithStats } from '../../database/service/habits.service';
 import { HabitWithStats } from '../../types/models';
 
 const HabitsScreen = () => {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors } = useTheme();
   const [habits, setHabits] = useState<HabitWithStats[]>([]);
 
   const loadHabits = useCallback(async () => {
@@ -29,7 +31,7 @@ const HabitsScreen = () => {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={habits}
         keyExtractor={(item) => String(item.id)}
@@ -41,9 +43,16 @@ const HabitsScreen = () => {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Todavía no tienes hábitos</Text>
-            <Text style={styles.emptySubtitle}>
+          <View
+            style={[
+              styles.emptyBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              Todavía no tienes hábitos
+            </Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
               Crea tu primer hábito para vincularlo a tus tareas diarias y medir
               tu constancia.
             </Text>
@@ -52,10 +61,12 @@ const HabitsScreen = () => {
       />
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: colors.primary }]}
         onPress={() => router.push('/habit/new')}
       >
-        <Text style={styles.fabText}>+ Nuevo hábito</Text>
+        <Text style={[styles.fabText, { color: colors.primaryText }]}>
+          + Nuevo hábito
+        </Text>
       </TouchableOpacity>
     </View>
   );
