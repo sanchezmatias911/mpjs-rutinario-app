@@ -39,3 +39,15 @@ export async function deleteGoal(
 ): Promise<void> {
   await db.runAsync(`DELETE FROM goals WHERE id = ?;`, [id]);
 }
+
+export async function updateGoalRow(
+  db: SQLiteDatabase,
+  id: number,
+  title: string,
+  description: string
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE goals SET title = ?, description = ? WHERE id = ?;`,
+    [title, description, id]
+  );
+}

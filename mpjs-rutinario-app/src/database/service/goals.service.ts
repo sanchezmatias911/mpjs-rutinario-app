@@ -4,6 +4,7 @@ import {
     deleteGoal,
     getGoalsWithProgress,
     insertGoal,
+    updateGoalRow,
 } from '../dao/goals.dao';
 
 export async function listGoals(
@@ -29,4 +30,17 @@ export async function removeGoal(
   id: number
 ): Promise<void> {
   await deleteGoal(db, id);
+}
+
+export async function updateGoal(
+  db: SQLiteDatabase,
+  id: number,
+  title: string,
+  description: string
+): Promise<void> {
+  const cleanTitle = title.trim();
+  if (!cleanTitle) {
+    throw new Error('El título del objetivo es obligatorio.');
+  }
+  await updateGoalRow(db, id, cleanTitle, description.trim());
 }

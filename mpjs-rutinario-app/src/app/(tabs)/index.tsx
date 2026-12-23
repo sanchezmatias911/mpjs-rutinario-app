@@ -16,6 +16,7 @@ import {
   createGoal,
   listGoals,
   removeGoal,
+  updateGoal,
 } from '../../database/service/goals.service';
 import { getTodayTasksSummary } from '../../database/service/task.sevice';
 import { getUserProfile } from '../../database/service/user.service';
@@ -34,8 +35,9 @@ const UserScreen = () => {
   const [summary, setSummary] = useState({ total: 0, done: 0, pending: 0 });
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
 
-  // Modal para nuevo objetivo
+  // Modal para crear / editar objetivo
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [editingGoalId, setEditingGoalId] = useState<number | null>(null);
   const [goalTitle, setGoalTitle] = useState('');
   const [goalDesc, setGoalDesc] = useState('');
   const [goalError, setGoalError] = useState<string | null>(null);
@@ -74,13 +76,39 @@ const UserScreen = () => {
   const hasMoreBio = bioLines.length > 2;
   const hiddenCount = bioLines.length - 2;
 
+  const openNewGoalModal = () => {
+    setEditingGoalId(null);
+    setGoalTitle('');
+    setGoalDesc('');
+    setGoalError(null);
+    setGoalModalVisible(true);
+  };
+
+  const openEditGoalModal = (goal: GoalWithProgress) => {
+    setEditingGoalId(goal.id);
+    setGoalTitle(goal.title);
+    setGoalDesc(goal.description || '');
+    setGoalError(null);
+    setGoalModalVisible(true);
+  };
+
+  const closeGoalModal = () => {
+    setGoalModalVisible(false);
+    setEditingGoalId(null);
+    setGoalTitle('');
+    setGoalDesc('');
+    setGoalError(null);
+  };
+
   const handleSaveGoal = async () => {
     try {
       setGoalError(null);
-      await createGoal(db, goalTitle, goalDesc);
-      setGoalTitle('');
-      setGoalDesc('');
-      setGoalModalVisible(false);
+      if (editingGoalId !== null) {
+        await updateGoal(db, editingGoalId, goalTitle, goalDesc);
+      } else {
+        await createGoal(db, goalTitle, goalDesc);
+      }
+      closeGoalModal();
       await loadData();
     } catch (err) {
       setGoalError(
@@ -223,7 +251,7 @@ const UserScreen = () => {
           <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
             OBJETIVOS
           </Text>
-          <TouchableOpacity onPress={() => setGoalModalVisible(true)}>
+          <TouchableOpacity onPress={openNewGoalModal}>
             <Text style={[styles.addGoalLink, { color: colors.primary }]}>
               + Nuevo
             </Text>
@@ -260,18 +288,30 @@ const UserScreen = () => {
                     >
                       {goal.title}
                     </Text>
-                    <TouchableOpacity
-                      onPress={() => handleDeleteGoal(goal.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.deleteGoalText,
-                          { color: colors.dangerText },
-                        ]}
+                    <View style={styles.goalActions}>
+                      <TouchableOpacity onPress={() => openEditGoalModal(goal)}>
+                        <Text
+                          style={[
+                            styles.editGoalText,
+                            { color: colors.primary },
+                          ]}
+                        >
+                          Editar
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleDeleteGoal(goal.id)}
                       >
-                        Quitar
-                      </Text>
-                    </TouchableOpacity>
+                        <Text
+                          style={[
+                            styles.deleteGoalText,
+                            { color: colors.dangerText },
+                          ]}
+                        >
+                          Quitar
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
 
                   {!!goal.description && (
@@ -317,14 +357,14 @@ const UserScreen = () => {
         )}
       </View>
 
-      {/* MODAL PARA CREAR OBJETIVO */}
+      {/* MODAL PARA CREAR / EDITAR OBJETIVO */}
       <Modal visible={goalModalVisible} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View
             style={[styles.modalContainer, { backgroundColor: colors.card }]}
           >
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              Nuevo objetivo
+              {editingGoalId !== null ? 'Editar objetivo' : 'Nuevo objetivo'}
             </Text>
 
             <Text style={[styles.label, { color: colors.textSecondary }]}>
@@ -377,10 +417,7 @@ const UserScreen = () => {
                   styles.modalButton,
                   { backgroundColor: colors.cardMuted },
                 ]}
-                onPress={() => {
-                  setGoalModalVisible(false);
-                  setGoalError(null);
-                }}
+                onPress={closeGoalModal}
               >
                 <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>
                   Cancelar
@@ -394,7 +431,7 @@ const UserScreen = () => {
                 onPress={handleSaveGoal}
               >
                 <Text style={{ color: colors.primaryText, fontWeight: '700' }}>
-                  Guardar
+                  {editingGoalId !== null ? 'Guardar cambios' : 'Guardar'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -470,6 +507,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   goalTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  goalActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  editGoalText: { fontSize: 12, fontWeight: '600' },
   deleteGoalText: { fontSize: 12, fontWeight: '600' },
   goalDescription: { fontSize: 13, marginTop: 4, lineHeight: 18 },
   progressTrack: {
