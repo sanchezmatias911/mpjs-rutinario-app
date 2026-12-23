@@ -3,23 +3,30 @@ import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { commonStyles } from '../../styles/common.styles';
 import { goalsSectionStyles } from '../../styles/components/GoalsSection.styles';
-import { GoalWithProgress } from '../../types/models';
+import { GoalWithProgress, Habit } from '../../types/models';
 import GoalCard from './GoalCard';
 import GoalFormModal from './GoalFormModal';
 
 interface GoalsSectionProps {
   goals: GoalWithProgress[];
-  onCreateGoal: (title: string, description: string) => Promise<void>;
+  habits: Habit[];
+  onCreateGoal: (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => Promise<void>;
   onUpdateGoal: (
     id: number,
     title: string,
-    description: string
+    description: string,
+    habitIds: number[]
   ) => Promise<void>;
   onDeleteGoal: (id: number) => Promise<void>;
 }
 
 const GoalsSection = ({
   goals,
+  habits,
   onCreateGoal,
   onUpdateGoal,
   onDeleteGoal,
@@ -38,11 +45,15 @@ const GoalsSection = ({
     setModalVisible(true);
   };
 
-  const handleSave = async (title: string, description: string) => {
+  const handleSave = async (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => {
     if (editingGoal) {
-      await onUpdateGoal(editingGoal.id, title, description);
+      await onUpdateGoal(editingGoal.id, title, description, habitIds);
     } else {
-      await onCreateGoal(title, description);
+      await onCreateGoal(title, description, habitIds);
     }
   };
 
@@ -70,7 +81,7 @@ const GoalsSection = ({
     >
       <View style={goalsSectionStyles.goalsHeader}>
         <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
-          MiS OBJETIVOS
+          MIS OBJETIVOS
         </Text>
         <TouchableOpacity onPress={openNewGoal}>
           <Text
@@ -106,6 +117,7 @@ const GoalsSection = ({
 
       <GoalFormModal
         visible={modalVisible}
+        habits={habits}
         editingGoal={editingGoal}
         onClose={() => setModalVisible(false)}
         onSave={handleSave}

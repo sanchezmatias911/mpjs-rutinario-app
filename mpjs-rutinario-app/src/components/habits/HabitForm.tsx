@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
     Keyboard,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -11,19 +10,20 @@ import { useTheme } from '../../context/ThemeContext';
 import { commonStyles } from '../../styles/common.styles';
 import { habitFormStyles } from '../../styles/components/HabitForm.styles';
 import { Goal, Priority } from '../../types/models';
+import MultiChipSelector from '../common/MultiChipSelector';
 
 interface HabitFormProps {
   initialName?: string;
   initialDescription?: string;
   initialPriority?: Priority;
-  initialGoalId?: number | null;
+  initialGoalIds?: number[];
   goals?: Goal[];
   submitLabel: string;
   onSubmit: (
     name: string,
     description: string,
     priority: Priority,
-    goalId: number | null
+    goalIds: number[]
   ) => Promise<void>;
   onCancel?: () => void;
 }
@@ -38,7 +38,7 @@ const HabitForm = ({
   initialName = '',
   initialDescription = '',
   initialPriority = 2,
-  initialGoalId = null,
+  initialGoalIds = [],
   goals = [],
   submitLabel,
   onSubmit,
@@ -48,16 +48,23 @@ const HabitForm = ({
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const [priority, setPriority] = useState<Priority>(initialPriority);
-  const [selectedGoalId, setSelectedGoalId] = useState<number | null>(
-    initialGoalId
-  );
+  const [selectedGoalIds, setSelectedGoalIds] =
+    useState<number[]>(initialGoalIds);
   const [error, setError] = useState<string | null>(null);
+
+  const handleToggleGoal = (goalId: number) => {
+    setSelectedGoalIds((prev) =>
+      prev.includes(goalId)
+        ? prev.filter((id) => id !== goalId)
+        : [...prev, goalId]
+    );
+  };
 
   const handleSave = async () => {
     Keyboard.dismiss();
     try {
       setError(null);
-      await onSubmit(name, description, priority, selectedGoalId);
+      await onSubmit(name, description, priority, selectedGoalIds);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'No se pudo guardar el hábito.'
@@ -150,73 +157,13 @@ const HabitForm = ({
       {goals.length > 0 && (
         <>
           <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
-            Vincular a un objetivo (opcional)
+            Vincular a objetivos (opcional)
           </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={habitFormStyles.goalsRow}
-          >
-            <TouchableOpacity
-              style={[
-                commonStyles.chip,
-                {
-                  backgroundColor:
-                    selectedGoalId === null ? colors.primary : colors.cardMuted,
-                  borderColor:
-                    selectedGoalId === null ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => setSelectedGoalId(null)}
-            >
-              <Text
-                style={[
-                  commonStyles.chipText,
-                  {
-                    color:
-                      selectedGoalId === null
-                        ? colors.primaryText
-                        : colors.textSecondary,
-                  },
-                ]}
-              >
-                Ninguno
-              </Text>
-            </TouchableOpacity>
-
-            {goals.map((goal) => {
-              const isSelected = selectedGoalId === goal.id;
-              return (
-                <TouchableOpacity
-                  key={goal.id}
-                  style={[
-                    commonStyles.chip,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.primary
-                        : colors.cardMuted,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                  ]}
-                  onPress={() => setSelectedGoalId(goal.id)}
-                >
-                  <Text
-                    style={[
-                      commonStyles.chipText,
-                      {
-                        color: isSelected
-                          ? colors.primaryText
-                          : colors.textSecondary,
-                      },
-                    ]}
-                  >
-                    {goal.title}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+          <MultiChipSelector
+            items={goals.map((g) => ({ id: g.id, label: g.title }))}
+            selectedIds={selectedGoalIds}
+            onToggle={handleToggleGoal}
+          />
         </>
       )}
 

@@ -19,21 +19,19 @@ export interface HabitWithStats extends Habit {
   completed_count: number;
   pending_count: number;
   last_completed_date: string | null;
-  goal_id?: number | null;
-  goal_title?: string | null;
+  goal_ids?: number[];
+  goal_titles?: string[];
 }
 
 
 export interface Task {
   id: number;
-  date: string; 
+  date: string;
   title: string;
   description: string;
-  is_done: 0 | 1;
-  habit_id: number | null;
-  habit_name?: string | null; // Útil cuando hacemos JOIN con habits
-  completed_at: string | null;
-  created_at: string;
+  is_done: number;
+  habit_ids?: number[];
+  habit_names?: string[];
 }
 
 export interface ImportantEvent {
@@ -70,4 +68,5 @@ export interface GoalWithProgress extends Goal {
   habits_count: number;
   completed_tasks: number;
   total_tasks: number;
+  habit_ids?: number[];
 }

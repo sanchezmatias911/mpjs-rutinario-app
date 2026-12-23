@@ -30,9 +30,9 @@ const NewHabitScreen = () => {
     name: string,
     description: string,
     priority: Priority,
-    goalId: number | null
+    goalIds: number[]
   ) => {
-    await createHabit(db, name, description, priority, goalId);
+    await createHabit(db, name, description, priority, goalIds);
     router.back();
   };
 

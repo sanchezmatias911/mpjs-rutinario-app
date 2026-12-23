@@ -67,13 +67,13 @@ export async function createHabit(
   name: string,
   description: string,
   priority: Priority,
-  goalId: number | null = null
+  goalIds: number[] = []
 ): Promise<number> {
   const cleanName = name.trim();
   if (!cleanName) {
     throw new Error('El nombre del hábito es obligatorio.');
   }
-  return insertHabit(db, cleanName, description.trim(), priority, goalId);
+  return insertHabit(db, cleanName, description.trim(), priority, goalIds);
 }
 
 export async function updateHabit(
@@ -82,13 +82,20 @@ export async function updateHabit(
   name: string,
   description: string,
   priority: Priority,
-  goalId: number | null = null
+  goalIds: number[] = []
 ): Promise<void> {
   const cleanName = name.trim();
   if (!cleanName) {
     throw new Error('El nombre del hábito es obligatorio.');
   }
-  await updateHabitRow(db, id, cleanName, description.trim(), priority, goalId);
+  await updateHabitRow(
+    db,
+    id,
+    cleanName,
+    description.trim(),
+    priority,
+    goalIds
+  );
 }
 
 export async function removeHabit(

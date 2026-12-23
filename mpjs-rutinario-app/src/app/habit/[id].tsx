@@ -66,9 +66,9 @@ const HabitDetailScreen = () => {
     name: string,
     description: string,
     priority: Priority,
-    goalId: number | null
+    goalIds: number[]
   ) => {
-    await updateHabit(db, habitId, name, description, priority, goalId);
+    await updateHabit(db, habitId, name, description, priority, goalIds);
     setIsEditing(false);
     await loadHabit();
   };
@@ -128,6 +128,7 @@ const HabitDetailScreen = () => {
   }
 
   const statusInfo = getHabitStatus(habit);
+  const goalTitles = habit.goal_titles ?? [];
 
   return (
     <ScrollView
@@ -145,7 +146,7 @@ const HabitDetailScreen = () => {
           initialName={habit.name}
           initialDescription={habit.description}
           initialPriority={habit.priority}
-          initialGoalId={habit.goal_id ?? null}
+          initialGoalIds={habit.goal_ids ?? []}
           goals={goals}
           submitLabel="Guardar cambios"
           onSubmit={handleUpdate}
@@ -181,14 +182,14 @@ const HabitDetailScreen = () => {
             >
               Prioridad: {PRIORITY_LABEL[habit.priority]}
             </Text>
-            {habit.goal_title && (
+            {goalTitles.length > 0 && (
               <Text
                 style={[
                   habitDetailStyles.goalBadgeText,
                   { color: colors.textSecondary },
                 ]}
               >
-                🎯 Objetivo: {habit.goal_title}
+                🎯 Objetivos: {goalTitles.join(', ')}
               </Text>
             )}
           </View>

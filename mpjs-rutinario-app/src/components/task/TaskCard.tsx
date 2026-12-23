@@ -6,12 +6,14 @@ import { Task } from '../../types/models';
 interface TaskCardProps {
   task: Task;
   onToggle: (task: Task) => void;
+  onEdit?: (task: Task) => void;
   onDelete: (id: number) => void;
 }
 
-const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
+const TaskCard = ({ task, onToggle, onEdit, onDelete }: TaskCardProps) => {
   const { colors, isDark } = useTheme();
   const isDone = task.is_done === 1;
+  const habitNames = task.habit_names ?? [];
 
   return (
     <View
@@ -60,35 +62,65 @@ const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
           </Text>
         )}
 
-        {task.habit_name && (
+        {habitNames.length > 0 && (
           <View
-            style={[
-              taskCardStyles.habitBadge,
-              { backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF' },
-            ]}
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 6,
+              marginTop: 8,
+            }}
           >
-            <Text
-              style={[
-                taskCardStyles.habitBadgeText,
-                { color: isDark ? '#BFDBFE' : '#1D4ED8' },
-              ]}
-            >
-              Hábito: {task.habit_name}
-            </Text>
+            {habitNames.map((name, index) => (
+              <View
+                key={`${name}-${index}`}
+                style={[
+                  taskCardStyles.habitBadge,
+                  {
+                    backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF',
+                    marginTop: 0,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    taskCardStyles.habitBadgeText,
+                    { color: isDark ? '#BFDBFE' : '#1D4ED8' },
+                  ]}
+                >
+                  {name}
+                </Text>
+              </View>
+            ))}
           </View>
         )}
       </View>
 
-      <TouchableOpacity
-        style={taskCardStyles.deleteButton}
-        onPress={() => onDelete(task.id)}
-      >
-        <Text
-          style={[taskCardStyles.deleteText, { color: colors.dangerText }]}
+      <View style={{ alignItems: 'flex-end', gap: 6, paddingLeft: 10 }}>
+        {onEdit && (
+          <TouchableOpacity
+            style={{ paddingVertical: 2 }}
+            onPress={() => onEdit(task)}
+          >
+            <Text
+              style={[taskCardStyles.deleteText, { color: colors.primary }]}
+            >
+              Editar
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity
+          style={{ paddingVertical: 2 }}
+          onPress={() => onDelete(task.id)}
         >
-          Eliminar
-        </Text>
-      </TouchableOpacity>
+          <Text
+            style={[taskCardStyles.deleteText, { color: colors.dangerText }]}
+          >
+            Eliminar
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
