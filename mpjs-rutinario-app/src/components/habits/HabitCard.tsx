@@ -1,6 +1,7 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { getHabitStatus } from '../../database/service/habits.service';
+import { habitCardStyles } from '../../styles/components/HabitCard.styles';
 import { HabitWithStats, Priority } from '../../types/models';
 
 interface HabitCardProps {
@@ -53,18 +54,28 @@ const HabitCard = ({ habit, onPress }: HabitCardProps) => {
   return (
     <TouchableOpacity
       style={[
-        styles.card,
+        habitCardStyles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
       onPress={() => onPress(habit.id)}
       activeOpacity={0.75}
     >
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+      <View style={habitCardStyles.header}>
+        <Text
+          style={[habitCardStyles.title, { color: colors.text }]}
+          numberOfLines={1}
+        >
           {habit.name}
         </Text>
-        <View style={[styles.badge, { backgroundColor: priorityMeta.bg }]}>
-          <Text style={[styles.badgeText, { color: priorityMeta.color }]}>
+        <View
+          style={[
+            habitCardStyles.badge,
+            { backgroundColor: priorityMeta.bg },
+          ]}
+        >
+          <Text
+            style={[habitCardStyles.badgeText, { color: priorityMeta.color }]}
+          >
             {priorityMeta.label}
           </Text>
         </View>
@@ -72,83 +83,38 @@ const HabitCard = ({ habit, onPress }: HabitCardProps) => {
 
       {habit.description.length > 0 && (
         <Text
-          style={[styles.description, { color: colors.textSecondary }]}
+          style={[
+            habitCardStyles.description,
+            { color: colors.textSecondary },
+          ]}
           numberOfLines={2}
         >
           {habit.description}
         </Text>
       )}
 
-      <View style={styles.footer}>
-        <View style={[styles.statusBadge, { backgroundColor: statusColor.bg }]}>
-          <Text style={[styles.statusText, { color: statusColor.text }]}>
+      <View style={habitCardStyles.footer}>
+        <View
+          style={[
+            habitCardStyles.statusBadge,
+            { backgroundColor: statusColor.bg },
+          ]}
+        >
+          <Text
+            style={[habitCardStyles.statusText, { color: statusColor.text }]}
+          >
             {label}
           </Text>
         </View>
 
-        <Text style={[styles.statsText, { color: colors.textSecondary }]}>
+        <Text
+          style={[habitCardStyles.statsText, { color: colors.textSecondary }]}
+        >
           ✓ {habit.completed_count} · ⏳ {habit.pending_count}
         </Text>
       </View>
     </TouchableOpacity>
   );
 };
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  title: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  description: {
-    fontSize: 14,
-    color: '#4B5563',
-    marginTop: 6,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  statsText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#374151',
-  },
-});
 
 export default HabitCard;

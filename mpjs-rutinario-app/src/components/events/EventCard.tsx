@@ -1,5 +1,6 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { eventCardStyles } from '../../styles/components/EventCard.styles';
 import { EventRecurrence, ImportantEvent } from '../../types/models';
 
 interface EventCardProps {
@@ -20,19 +21,19 @@ const EventCard = ({ event, onDelete }: EventCardProps) => {
   return (
     <View
       style={[
-        styles.card,
+        eventCardStyles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
       <View
         style={[
-          styles.timeBadge,
+          eventCardStyles.timeBadge,
           { backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF' },
         ]}
       >
         <Text
           style={[
-            styles.timeText,
+            eventCardStyles.timeText,
             { color: isDark ? '#BFDBFE' : '#1D4ED8' },
           ]}
         >
@@ -40,16 +41,23 @@ const EventCard = ({ event, onDelete }: EventCardProps) => {
         </Text>
       </View>
 
-      <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.text }]}>
+      <View style={eventCardStyles.content}>
+        <Text style={[eventCardStyles.title, { color: colors.text }]}>
           {event.title}
         </Text>
         {event.description.length > 0 && (
-          <Text style={[styles.description, { color: colors.textSecondary }]}>
+          <Text
+            style={[
+              eventCardStyles.description,
+              { color: colors.textSecondary },
+            ]}
+          >
             {event.description}
           </Text>
         )}
-        <Text style={[styles.notifStatus, { color: colors.textMuted }]}>
+        <Text
+          style={[eventCardStyles.notifStatus, { color: colors.textMuted }]}
+        >
           {event.notification_id
             ? `🔔 Recordatorio programado${recurrenceText}`
             : 'Sin recordatorio (hora pasada o sin permiso)'}
@@ -57,67 +65,17 @@ const EventCard = ({ event, onDelete }: EventCardProps) => {
       </View>
 
       <TouchableOpacity
-        style={styles.deleteButton}
+        style={eventCardStyles.deleteButton}
         onPress={() => onDelete(event.id)}
       >
-        <Text style={[styles.deleteText, { color: colors.dangerText }]}>
+        <Text
+          style={[eventCardStyles.deleteText, { color: colors.dangerText }]}
+        >
           Eliminar
         </Text>
       </TouchableOpacity>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  timeBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginRight: 12,
-  },
-  timeText: {
-    color: '#1D4ED8',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  content: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  description: {
-    fontSize: 14,
-    color: '#4B5563',
-    marginTop: 4,
-  },
-  notifStatus: {
-    fontSize: 12,
-    color: '#6B7280',
-    marginTop: 6,
-  },
-  deleteButton: {
-    paddingLeft: 10,
-    paddingVertical: 2,
-  },
-  deleteText: {
-    fontSize: 12,
-    color: '#DC2626',
-    fontWeight: '600',
-  },
-});
 
 export default EventCard;

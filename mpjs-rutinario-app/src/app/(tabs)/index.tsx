@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import GoalsSection from '../../components/user/GoalsSection';
 import ProfileCard from '../../components/user/ProfileCard';
 import TodaySummaryCard from '../../components/user/TodaySummaryCard';
@@ -14,6 +14,7 @@ import {
 } from '../../database/service/goals.service';
 import { getTodayTasksSummary } from '../../database/service/task.sevice';
 import { getUserProfile } from '../../database/service/user.service';
+import { commonStyles } from '../../styles/common.styles';
 import { GoalWithProgress } from '../../types/models';
 import { getTodayISO } from '../../utils/date';
 
@@ -70,8 +71,11 @@ const UserScreen = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={[
+        commonStyles.scrollContainer,
+        { backgroundColor: colors.background },
+      ]}
+      contentContainerStyle={commonStyles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <ProfileCard name={name} bio={bio} />
@@ -91,10 +95,5 @@ const UserScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-});
 
 export default UserScreen;

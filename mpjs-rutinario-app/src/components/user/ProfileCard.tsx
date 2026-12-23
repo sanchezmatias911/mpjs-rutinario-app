@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { commonStyles } from '../../styles/common.styles';
+import { profileCardStyles } from '../../styles/components/ProfileCard.styles';
 
 interface ProfileCardProps {
   name: string;
@@ -27,23 +29,23 @@ const ProfileCard = ({ name, bio }: ProfileCardProps) => {
   return (
     <View
       style={[
-        styles.card,
+        commonStyles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
-      <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+      <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
         Lo que pensas de vos
       </Text>
-      <Text style={[styles.name, { color: colors.text }]}>
+      <Text style={[profileCardStyles.name, { color: colors.text }]}>
         {name || 'Tu Nombre'}
       </Text>
 
       {bioLines.length > 0 ? (
-        <View style={styles.bioList}>
+        <View style={profileCardStyles.bioList}>
           {visibleBioLines.map((line, index) => (
             <Text
               key={index}
-              style={[styles.bio, { color: colors.textSecondary }]}
+              style={[profileCardStyles.bio, { color: colors.textSecondary }]}
             >
               - {line}
             </Text>
@@ -51,10 +53,15 @@ const ProfileCard = ({ name, bio }: ProfileCardProps) => {
 
           {hasMoreBio && (
             <TouchableOpacity
-              style={styles.toggleBioButton}
+              style={profileCardStyles.toggleBioButton}
               onPress={() => setShowAllBio((prev) => !prev)}
             >
-              <Text style={[styles.toggleBioText, { color: colors.primary }]}>
+              <Text
+                style={[
+                  profileCardStyles.toggleBioText,
+                  { color: colors.primary },
+                ]}
+              >
                 {showAllBio
                   ? 'Ver menos ▲'
                   : `Ver ${hiddenCount} ${
@@ -65,32 +72,12 @@ const ProfileCard = ({ name, bio }: ProfileCardProps) => {
           )}
         </View>
       ) : (
-        <Text style={[styles.bio, { color: colors.textSecondary }]}>
+        <Text style={[profileCardStyles.bio, { color: colors.textSecondary }]}>
           Configura tu descripción desde la pestaña de Ajustes.
         </Text>
       )}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    marginBottom: 8,
-  },
-  name: { fontSize: 22, fontWeight: '700' },
-  bioList: { marginTop: 8, gap: 6 },
-  bio: { fontSize: 14, lineHeight: 20 },
-  toggleBioButton: { marginTop: 4, alignSelf: 'flex-start' },
-  toggleBioText: { fontSize: 13, fontWeight: '600' },
-});
 
 export default ProfileCard;
