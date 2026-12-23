@@ -8,7 +8,9 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
-import TaskCard from '../../components/task/TaskCard';
+import HabitHistoryCard from '../../components/habits/HabitHistoryCard';
+import HabitInfoCard from '../../components/habits/HabitInfoCard';
+import HabitStatsCard from '../../components/habits/HabitStatsCard';
 import { useTheme } from '../../context/ThemeContext';
 import { listGoals } from '../../database/service/goals.service';
 import {
@@ -128,7 +130,6 @@ const HabitDetailScreen = () => {
   }
 
   const statusInfo = getHabitStatus(habit);
-  const goalTitles = habit.goal_titles ?? [];
 
   return (
     <ScrollView
@@ -154,133 +155,18 @@ const HabitDetailScreen = () => {
         />
       ) : (
         <>
-          <View
-            style={[
-              commonStyles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
-              HÁBITO
-            </Text>
-            <Text style={[habitDetailStyles.title, { color: colors.text }]}>
-              {habit.name}
-            </Text>
-            <Text
-              style={[
-                habitDetailStyles.description,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {habit.description || 'Sin descripción cargada.'}
-            </Text>
-            <Text
-              style={[
-                habitDetailStyles.priorityText,
-                { color: colors.primary },
-              ]}
-            >
-              Prioridad: {PRIORITY_LABEL[habit.priority]}
-            </Text>
-            {goalTitles.length > 0 && (
-              <Text
-                style={[
-                  habitDetailStyles.goalBadgeText,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                🎯 Objetivos: {goalTitles.join(', ')}
-              </Text>
-            )}
-          </View>
+          <HabitInfoCard
+            habit={habit}
+            priorityLabel={PRIORITY_LABEL[habit.priority]}
+          />
 
-          <View
-            style={[
-              commonStyles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
-              PROGRESO Y CONSTANCIA
-            </Text>
-            <Text
-              style={[habitDetailStyles.statusText, { color: colors.text }]}
-            >
-              {statusInfo.label}
-            </Text>
+          <HabitStatsCard habit={habit} statusLabel={statusInfo.label} />
 
-            <View style={commonStyles.statsRow}>
-              <View
-                style={[
-                  commonStyles.statBox,
-                  { backgroundColor: colors.cardMuted },
-                ]}
-              >
-                <Text style={[commonStyles.statNumber, { color: '#16A34A' }]}>
-                  {habit.completed_count}
-                </Text>
-                <Text
-                  style={[commonStyles.statLabel, { color: colors.textMuted }]}
-                >
-                  Completadas
-                </Text>
-              </View>
-              <View
-                style={[
-                  commonStyles.statBox,
-                  { backgroundColor: colors.cardMuted },
-                ]}
-              >
-                <Text style={[commonStyles.statNumber, { color: '#D97706' }]}>
-                  {habit.pending_count}
-                </Text>
-                <Text
-                  style={[commonStyles.statLabel, { color: colors.textMuted }]}
-                >
-                  Pendientes
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View
-            style={[
-              commonStyles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
-              HISTORIAL DE TAREAS
-            </Text>
-            {history.length === 0 ? (
-              <Text
-                style={[
-                  habitDetailStyles.description,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                Aún no hay tareas vinculadas a este hábito.
-              </Text>
-            ) : (
-              history.map((task) => (
-                <View key={task.id} style={habitDetailStyles.historyItem}>
-                  <Text
-                    style={[
-                      habitDetailStyles.historyDate,
-                      { color: colors.textMuted },
-                    ]}
-                  >
-                    {task.date}
-                  </Text>
-                  <TaskCard
-                    task={task}
-                    onToggle={handleToggleTask}
-                    onDelete={handleDeleteTask}
-                  />
-                </View>
-              ))
-            )}
-          </View>
+          <HabitHistoryCard
+            history={history}
+            onToggleTask={handleToggleTask}
+            onDeleteTask={handleDeleteTask}
+          />
 
           <View style={habitDetailStyles.actions}>
             <TouchableOpacity
