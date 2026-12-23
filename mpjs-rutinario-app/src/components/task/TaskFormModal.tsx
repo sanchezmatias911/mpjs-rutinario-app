@@ -1,38 +1,54 @@
-import { useState } from 'react';
-import { ScrollView, Text, TextInput, TouchableOpacity } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Text, TextInput } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { commonStyles } from '../../styles/common.styles';
-import { taskFormModalStyles } from '../../styles/components/TaskFormModal.styles';
-import { Habit } from '../../types/models';
+import { Habit, Task } from '../../types/models';
 import BottomFormModal from '../common/BottomFormModal';
+import MultiChipSelector from '../common/MultiChipSelector';
 
 interface TaskFormModalProps {
   visible: boolean;
   habits: Habit[];
+  editingTask?: Task | null;
   onClose: () => void;
   onSubmit: (
     title: string,
     description: string,
-    habitId: number | null
+    habitIds: number[]
   ) => Promise<void>;
 }
 
 const TaskFormModal = ({
   visible,
   habits,
+  editingTask = null,
   onClose,
   onSubmit,
 }: TaskFormModalProps) => {
   const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedHabitId, setSelectedHabitId] = useState<number | null>(null);
+  const [selectedHabitIds, setSelectedHabitIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (visible) {
+      setTitle(editingTask ? editingTask.title : '');
+      setDescription(editingTask ? editingTask.description || '' : '');
+      setSelectedHabitIds(editingTask?.habit_ids ?? []);
+      setError(null);
+    }
+  }, [visible, editingTask]);
+
+  const handleToggleHabit = (habitId: number) => {
+    setSelectedHabitIds((prev) =>
+      prev.includes(habitId)
+        ? prev.filter((id) => id !== habitId)
+        : [...prev, habitId]
+    );
+  };
+
   const resetAndClose = () => {
-    setTitle('');
-    setDescription('');
-    setSelectedHabitId(null);
     setError(null);
     onClose();
   };
@@ -40,7 +56,7 @@ const TaskFormModal = ({
   const handleSave = async () => {
     try {
       setError(null);
-      await onSubmit(title, description, selectedHabitId);
+      await onSubmit(title, description, selectedHabitIds);
       resetAndClose();
     } catch (err) {
       setError(
@@ -49,10 +65,13 @@ const TaskFormModal = ({
     }
   };
 
+  const isEditing = editingTask !== null;
+
   return (
     <BottomFormModal
       visible={visible}
-      title="Nueva tarea"
+      title={isEditing ? 'Editar tarea' : 'Nueva tarea'}
+      submitLabel={isEditing ? 'Guardar cambios' : 'Guardar'}
       error={error}
       onClose={resetAndClose}
       onSubmit={handleSave}
@@ -95,74 +114,18 @@ const TaskFormModal = ({
         multiline
       />
 
-      <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
-        Vincular a un hábito (opcional)
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={taskFormModalStyles.habitsRow}
-      >
-        <TouchableOpacity
-          style={[
-            commonStyles.chip,
-            {
-              backgroundColor:
-                selectedHabitId === null ? colors.primary : colors.cardMuted,
-              borderColor:
-                selectedHabitId === null ? colors.primary : colors.border,
-            },
-          ]}
-          onPress={() => setSelectedHabitId(null)}
-        >
-          <Text
-            style={[
-              commonStyles.chipText,
-              {
-                color:
-                  selectedHabitId === null
-                    ? colors.primaryText
-                    : colors.textSecondary,
-              },
-            ]}
-          >
-            Ninguno
+      {habits.length > 0 && (
+        <>
+          <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
+            Vincular a hábitos (opcional)
           </Text>
-        </TouchableOpacity>
-
-        {habits.map((habit) => {
-          const isSelected = selectedHabitId === habit.id;
-          return (
-            <TouchableOpacity
-              key={habit.id}
-              style={[
-                commonStyles.chip,
-                {
-                  backgroundColor: isSelected
-                    ? colors.primary
-                    : colors.cardMuted,
-                  borderColor: isSelected ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => setSelectedHabitId(habit.id)}
-            >
-              <Text
-                style={[
-                  commonStyles.chipText,
-                  {
-                    color: isSelected
-                      ? colors.primaryText
-                      : colors.textSecondary,
-                  },
-                ]}
-              >
-                {habit.name}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+          <MultiChipSelector
+            items={habits.map((h) => ({ id: h.id, label: h.name }))}
+            selectedIds={selectedHabitIds}
+            onToggle={handleToggleHabit}
+          />
+        </>
+      )}
     </BottomFormModal>
   );
 };

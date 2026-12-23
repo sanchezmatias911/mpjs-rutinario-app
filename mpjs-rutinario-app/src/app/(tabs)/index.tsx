@@ -12,10 +12,11 @@ import {
   removeGoal,
   updateGoal,
 } from '../../database/service/goals.service';
+import { listHabits } from '../../database/service/habits.service';
 import { getTodayTasksSummary } from '../../database/service/task.sevice';
 import { getUserProfile } from '../../database/service/user.service';
 import { commonStyles } from '../../styles/common.styles';
-import { GoalWithProgress } from '../../types/models';
+import { GoalWithProgress, Habit } from '../../types/models';
 import { getTodayISO } from '../../utils/date';
 
 const UserScreen = () => {
@@ -28,12 +29,14 @@ const UserScreen = () => {
   const [bio, setBio] = useState('');
   const [summary, setSummary] = useState({ total: 0, done: 0, pending: 0 });
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
 
   const loadData = useCallback(async () => {
-    const [profile, todaySummary, allGoals] = await Promise.all([
+    const [profile, todaySummary, allGoals, allHabits] = await Promise.all([
       getUserProfile(db),
       getTodayTasksSummary(db),
       listGoals(db),
+      listHabits(db),
     ]);
 
     if (profile) {
@@ -42,6 +45,7 @@ const UserScreen = () => {
     }
     setSummary(todaySummary);
     setGoals(allGoals);
+    setHabits(allHabits);
   }, [db]);
 
   useFocusEffect(
@@ -50,17 +54,22 @@ const UserScreen = () => {
     }, [loadData])
   );
 
-  const handleCreateGoal = async (title: string, description: string) => {
-    await createGoal(db, title, description);
+  const handleCreateGoal = async (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => {
+    await createGoal(db, title, description, habitIds);
     await loadData();
   };
 
   const handleUpdateGoal = async (
     id: number,
     title: string,
-    description: string
+    description: string,
+    habitIds: number[]
   ) => {
-    await updateGoal(db, id, title, description);
+    await updateGoal(db, id, title, description, habitIds);
     await loadData();
   };
 
@@ -88,6 +97,7 @@ const UserScreen = () => {
 
       <GoalsSection
         goals={goals}
+        habits={habits}
         onCreateGoal={handleCreateGoal}
         onUpdateGoal={handleUpdateGoal}
         onDeleteGoal={handleDeleteGoal}

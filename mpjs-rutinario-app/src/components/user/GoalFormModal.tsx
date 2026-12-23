@@ -2,18 +2,25 @@ import { useEffect, useState } from 'react';
 import { Text, TextInput } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { commonStyles } from '../../styles/common.styles';
-import { GoalWithProgress } from '../../types/models';
+import { GoalWithProgress, Habit } from '../../types/models';
 import BottomFormModal from '../common/BottomFormModal';
+import MultiChipSelector from '../common/MultiChipSelector';
 
 interface GoalFormModalProps {
   visible: boolean;
+  habits: Habit[];
   editingGoal: GoalWithProgress | null;
   onClose: () => void;
-  onSave: (title: string, description: string) => Promise<void>;
+  onSave: (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => Promise<void>;
 }
 
 const GoalFormModal = ({
   visible,
+  habits,
   editingGoal,
   onClose,
   onSave,
@@ -21,15 +28,25 @@ const GoalFormModal = ({
   const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedHabitIds, setSelectedHabitIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
       setTitle(editingGoal ? editingGoal.title : '');
       setDescription(editingGoal ? editingGoal.description || '' : '');
+      setSelectedHabitIds(editingGoal?.habit_ids ?? []);
       setError(null);
     }
   }, [visible, editingGoal]);
+
+  const handleToggleHabit = (habitId: number) => {
+    setSelectedHabitIds((prev) =>
+      prev.includes(habitId)
+        ? prev.filter((id) => id !== habitId)
+        : [...prev, habitId]
+    );
+  };
 
   const handleClose = () => {
     setError(null);
@@ -39,7 +56,7 @@ const GoalFormModal = ({
   const handleSave = async () => {
     try {
       setError(null);
-      await onSave(title, description);
+      await onSave(title, description, selectedHabitIds);
       onClose();
     } catch (err) {
       setError(
@@ -96,6 +113,19 @@ const GoalFormModal = ({
         onChangeText={setDescription}
         multiline
       />
+
+      {habits.length > 0 && (
+        <>
+          <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
+            Vincular hábitos (opcional)
+          </Text>
+          <MultiChipSelector
+            items={habits.map((h) => ({ id: h.id, label: h.name }))}
+            selectedIds={selectedHabitIds}
+            onToggle={handleToggleHabit}
+          />
+        </>
+      )}
     </BottomFormModal>
   );
 };

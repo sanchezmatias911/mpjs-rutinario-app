@@ -7,6 +7,7 @@ import {
     findTasksByHabitId,
     insertTask,
     updateTaskDoneState,
+    updateTaskRow,
 } from '../../database/dao/task.dao';
 import { Task } from '../../types/models';
 import { getTodayISO } from '../../utils/date';
@@ -35,13 +36,27 @@ export async function addTask(
   date: string,
   title: string,
   description: string,
-  habitId: number | null
+  habitIds: number[] = []
 ): Promise<number> {
   const cleanTitle = title.trim();
   if (!cleanTitle) {
     throw new Error('El nombre de la tarea es obligatorio.');
   }
-  return insertTask(db, date, cleanTitle, description.trim(), habitId);
+  return insertTask(db, date, cleanTitle, description.trim(), habitIds);
+}
+
+export async function updateTask(
+  db: SQLite.SQLiteDatabase,
+  id: number,
+  title: string,
+  description: string,
+  habitIds: number[] = []
+): Promise<void> {
+  const cleanTitle = title.trim();
+  if (!cleanTitle) {
+    throw new Error('El nombre de la tarea es obligatorio.');
+  }
+  await updateTaskRow(db, id, cleanTitle, description.trim(), habitIds);
 }
 
 export async function toggleTaskStatus(

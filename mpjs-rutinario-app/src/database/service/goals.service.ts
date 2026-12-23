@@ -16,13 +16,14 @@ export async function listGoals(
 export async function createGoal(
   db: SQLiteDatabase,
   title: string,
-  description: string
+  description: string,
+  habitIds: number[] = []
 ): Promise<number> {
   const cleanTitle = title.trim();
   if (!cleanTitle) {
     throw new Error('El título del objetivo es obligatorio.');
   }
-  return insertGoal(db, cleanTitle, description.trim());
+  return insertGoal(db, cleanTitle, description.trim(), habitIds);
 }
 
 export async function removeGoal(
@@ -36,11 +37,12 @@ export async function updateGoal(
   db: SQLiteDatabase,
   id: number,
   title: string,
-  description: string
+  description: string,
+  habitIds: number[] = []
 ): Promise<void> {
   const cleanTitle = title.trim();
   if (!cleanTitle) {
     throw new Error('El título del objetivo es obligatorio.');
   }
-  await updateGoalRow(db, id, cleanTitle, description.trim());
+  await updateGoalRow(db, id, cleanTitle, description.trim(), habitIds);
 }

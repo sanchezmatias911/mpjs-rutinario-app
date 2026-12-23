@@ -7,10 +7,14 @@ import {
     getTasksForDate,
     removeTask,
     toggleTaskStatus,
+    updateTask,
 } from '../database/service/task.sevice';
 import { Task } from '../types/models';
 
-export const useTasksManager = (date: string, onAfterChange?: () => Promise<void>) => {
+export const useTasksManager = (
+  date: string,
+  onAfterChange?: () => Promise<void>
+) => {
   const db = useSQLiteContext();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState<TaskFilter>('pending');
@@ -48,9 +52,19 @@ export const useTasksManager = (date: string, onAfterChange?: () => Promise<void
   const handleAddTask = async (
     title: string,
     description: string,
-    habitId: number | null
+    habitIds: number[] = []
   ) => {
-    await addTask(db, date, title, description, habitId);
+    await addTask(db, date, title, description, habitIds);
+    await refresh();
+  };
+
+  const handleUpdateTask = async (
+    id: number,
+    title: string,
+    description: string,
+    habitIds: number[] = []
+  ) => {
+    await updateTask(db, id, title, description, habitIds);
     await refresh();
   };
 
@@ -82,6 +96,7 @@ export const useTasksManager = (date: string, onAfterChange?: () => Promise<void
     filteredTasks,
     loadTasks,
     handleAddTask,
+    handleUpdateTask,
     handleToggleTask,
     handleDeleteTask,
   };

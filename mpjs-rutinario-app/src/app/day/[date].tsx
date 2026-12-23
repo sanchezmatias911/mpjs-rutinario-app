@@ -11,7 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { listHabits } from '../../database/service/habits.service';
 import { useTasksManager } from '../../hooks/useTaskManager';
 import { commonStyles } from '../../styles/common.styles';
-import { Habit } from '../../types/models';
+import { Habit, Task } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const DayTasksScreen = () => {
@@ -22,6 +22,7 @@ const DayTasksScreen = () => {
 
   const [habits, setHabits] = useState<Habit[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const {
     activeTab,
@@ -31,6 +32,7 @@ const DayTasksScreen = () => {
     filteredTasks,
     loadTasks,
     handleAddTask,
+    handleUpdateTask,
     handleToggleTask,
     handleDeleteTask,
   } = useTasksManager(date);
@@ -46,6 +48,28 @@ const DayTasksScreen = () => {
       loadHabits();
     }, [loadTasks, loadHabits])
   );
+
+  const openNewTask = () => {
+    setEditingTask(null);
+    setModalVisible(true);
+  };
+
+  const openEditTask = (task: Task) => {
+    setEditingTask(task);
+    setModalVisible(true);
+  };
+
+  const handleSaveTask = async (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => {
+    if (editingTask) {
+      await handleUpdateTask(editingTask.id, title, description, habitIds);
+    } else {
+      await handleAddTask(title, description, habitIds);
+    }
+  };
 
   return (
     <View
@@ -75,6 +99,7 @@ const DayTasksScreen = () => {
           <TaskCard
             task={item}
             onToggle={handleToggleTask}
+            onEdit={openEditTask}
             onDelete={handleDeleteTask}
           />
         )}
@@ -94,16 +119,14 @@ const DayTasksScreen = () => {
         }
       />
 
-      <FloatingActionButton
-        label="+ Nueva tarea"
-        onPress={() => setModalVisible(true)}
-      />
+      <FloatingActionButton label="+ Nueva tarea" onPress={openNewTask} />
 
       <TaskFormModal
         visible={modalVisible}
         habits={habits}
+        editingTask={editingTask}
         onClose={() => setModalVisible(false)}
-        onSubmit={handleAddTask}
+        onSubmit={handleSaveTask}
       />
     </View>
   );
