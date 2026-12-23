@@ -9,22 +9,22 @@ El objetivo principal es conectar tus **tareas diarias** con tus **hábitos** y 
 ## ✨ Funcionalidades
 
 - **Usuario:** Vista modular con tres secciones principales:
-  - **Perfil / Lo que pensas de vos:** Nombre y frases personales divididas por saltos de línea, mostrando las primeras 2 con un botón desplegable para ver el resto.
+  - **Perfil / Lo que pensas de vos:** Nombre y frases personales .
   - **Tareas de hoy:** Resumen en tiempo real (total, hechas, pendientes) y acceso directo a la vista diaria.
   - **Objetivos:** Creación, edición y eliminación de objetivos desde un modal dedicado, con barra de progreso calculada dinámicamente según las tareas completadas vs. totales de los hábitos vinculados.
 - **Rutinario:** Calendario para elegir cualquier fecha (actual o futura) y gestionar las tareas del día (nombre, descripción, estado hecha/pendiente y vinculación opcional con un hábito).
 - **Hábitos:** Lista de hábitos ordenados por prioridad (Alta, Media, Baja), con pantalla de detalle para editar, eliminar, vincular opcionalmente a un objetivo y consultar el progreso real (tareas completadas, pendientes, última vez realizado e historial).
 - **Eventos importantes:** Calendario separado para agendar eventos (con soporte de recurrencia) y recordatorios mediante notificaciones locales.
 - **Ajustes:**
-  - Edición de nombre y **administrador dinámico de frases** (agregar, editar y quitar frases individuales antes de guardar en SQLite).
-  - **Modo oscuro completo** gestionado mediante `ThemeContext`.
+  - Edición de nombre y **administrador dinámico de frases** (agregar, editar y quitar frases individuales).
+  - **Modo oscuro completo**
 
 ## 🛠️ Tecnologías
 
 - **React Native** + **Expo**
 - **TypeScript**
 - **Expo Router** (navegación por archivos con 5 tabs y pantallas fuera del tab)
-- **expo-sqlite** (base de datos local `rutinario.db` con claves foráneas y `ON DELETE SET NULL`)
+- **expo-sqlite** (base de datos local)
 - **expo-notifications** (notificaciones locales)
 - **react-native-calendars** (calendarios visuales)
 - **react-native-svg** + **react-native-svg-transformer** (íconos SVG personalizados)
