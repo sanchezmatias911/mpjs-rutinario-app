@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 export const DB_NAME = 'rutinario.db';
 
 export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
-  // Activar claves foráneas (necesario para ON DELETE SET NULL en tasks.habit_id)
+  // Activar claves foráneas (necesario para ON DELETE SET NULL en tasks.habit_id y habits.goal_id)
   await db.execAsync('PRAGMA foreign_keys = ON;');
   await db.execAsync('PRAGMA journal_mode = WAL;');
 
@@ -15,12 +15,21 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
       updated_at TEXT DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS goals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS habits (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       description TEXT DEFAULT '',
       priority INTEGER NOT NULL DEFAULT 2,
-      created_at TEXT DEFAULT (datetime('now'))
+      goal_id INTEGER NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE SET NULL
     );
 
     CREATE TABLE IF NOT EXISTS tasks (
@@ -49,4 +58,20 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
     INSERT OR IGNORE INTO user_profile (id, name, bio)
     VALUES (1, 'Tu Nombre', 'Edita tu perfil y construye tus hábitos diarios.');
   `);
+
+  try {
+    await db.execAsync(
+      "ALTER TABLE events ADD COLUMN recurrence TEXT DEFAULT 'none';"
+    );
+  } catch {
+    // La columna ya existe
+  }
+
+  try {
+    await db.execAsync(
+      'ALTER TABLE habits ADD COLUMN goal_id INTEGER NULL REFERENCES goals(id) ON DELETE SET NULL;'
+    );
+  } catch {
+    // La columna ya existe
+  }
 }
