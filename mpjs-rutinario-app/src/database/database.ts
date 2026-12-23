@@ -49,4 +49,12 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
     INSERT OR IGNORE INTO user_profile (id, name, bio)
     VALUES (1, 'Tu Nombre', 'Edita tu perfil y construye tus hábitos diarios.');
   `);
+
+  try {
+  await db.execAsync(
+    "ALTER TABLE events ADD COLUMN recurrence TEXT DEFAULT 'none';"
+    );
+  } catch {
+  // La columna ya existe
+  }
 }

@@ -42,3 +42,16 @@ export interface ImportantEvent {
   notification_id: string | null;
   created_at: string;
 }
+
+export type EventRecurrence = 'none' | 'daily' | 'weekly';
+
+export interface ImportantEvent {
+  id: number;
+  date: string; // 'YYYY-MM-DD'
+  time: string; // 'HH:MM'
+  title: string;
+  description: string;
+  recurrence: EventRecurrence;
+  notification_id: string | null;
+  created_at: string;
+}

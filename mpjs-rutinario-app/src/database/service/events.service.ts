@@ -6,7 +6,7 @@ import {
     findEventsByDate,
     insertEvent,
 } from '../../database/dao/events.dao';
-import { ImportantEvent } from '../../types/models';
+import { EventRecurrence, ImportantEvent } from '../../types/models';
 
 export async function getEventsForDate(
   db: SQLite.SQLiteDatabase,
@@ -27,6 +27,7 @@ export async function addEvent(
   time: string,
   title: string,
   description: string,
+  recurrence: EventRecurrence = 'none',
   notificationId: string | null = null
 ): Promise<number> {
   const cleanTitle = title.trim();
@@ -39,6 +40,7 @@ export async function addEvent(
     time.trim() || '09:00',
     cleanTitle,
     description.trim(),
+    recurrence,
     notificationId
   );
 }

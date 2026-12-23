@@ -15,13 +15,19 @@ import {
     View,
 } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
+import TaskCard from '../../components/task/TaskCard';
 import {
     getHabitDetail,
     getHabitStatus,
     removeHabit,
     updateHabit,
 } from '../../database/service/habits.service';
-import { HabitWithStats, Priority } from '../../types/models';
+import {
+    getTasksForHabit,
+    removeTask,
+    toggleTaskStatus,
+} from '../../database/service/task.sevice';
+import { HabitWithStats, Priority, Task } from '../../types/models';
 
 const PRIORITY_LABEL: Record<Priority, string> = {
   1: 'Alta',
@@ -36,12 +42,17 @@ const HabitDetailScreen = () => {
   const habitId = Number(params.id);
 
   const [habit, setHabit] = useState<HabitWithStats | null>(null);
+  const [history, setHistory] = useState<Task[]>([]);
   const [isEditing, setIsEditing] = useState(false);
 
   const loadHabit = useCallback(async () => {
     if (!habitId || Number.isNaN(habitId)) return;
-    const data = await getHabitDetail(db, habitId);
+    const [data, linkedTasks] = await Promise.all([
+      getHabitDetail(db, habitId),
+      getTasksForHabit(db, habitId),
+    ]);
     setHabit(data);
+    setHistory(linkedTasks);
   }, [db, habitId]);
 
   useFocusEffect(
@@ -76,6 +87,25 @@ const HabitDetailScreen = () => {
         },
       ]
     );
+  };
+
+  const handleToggleTask = async (task: Task) => {
+    await toggleTaskStatus(db, task);
+    await loadHabit();
+  };
+
+  const handleDeleteTask = (id: number) => {
+    Alert.alert('Eliminar tarea', '¿Seguro que deseas eliminar esta tarea?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: async () => {
+          await removeTask(db, id);
+          await loadHabit();
+        },
+      },
+    ]);
   };
 
   if (!habit) {
@@ -132,6 +162,26 @@ const HabitDetailScreen = () => {
                 <Text style={styles.statLabel}>Pendientes</Text>
               </View>
             </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>HISTORIAL DE TAREAS</Text>
+            {history.length === 0 ? (
+              <Text style={styles.description}>
+                Aún no hay tareas vinculadas a este hábito.
+              </Text>
+            ) : (
+              history.map((task) => (
+                <View key={task.id} style={styles.historyItem}>
+                  <Text style={styles.historyDate}>{task.date}</Text>
+                  <TaskCard
+                    task={task}
+                    onToggle={handleToggleTask}
+                    onDelete={handleDeleteTask}
+                  />
+                </View>
+              ))
+            )}
           </View>
 
           <View style={styles.actions}>
@@ -203,7 +253,14 @@ const styles = StyleSheet.create({
   },
   statNumber: { fontSize: 24, fontWeight: '700' },
   statLabel: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  actions: { gap: 10 },
+  historyItem: { marginBottom: 8 },
+  historyDate: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginBottom: 4,
+  },
+  actions: { gap: 10, marginBottom: 24 },
   button: {
     paddingVertical: 14,
     borderRadius: 10,

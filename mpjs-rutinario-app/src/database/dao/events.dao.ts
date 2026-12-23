@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { ImportantEvent } from '../../types/models';
+import { EventRecurrence, ImportantEvent } from '../../types/models';
 
 export async function findEventsByDate(
   db: SQLite.SQLiteDatabase,
@@ -36,12 +36,13 @@ export async function insertEvent(
   time: string,
   title: string,
   description: string,
+  recurrence: EventRecurrence,
   notificationId: string | null
 ): Promise<number> {
   const result = await db.runAsync(
-    `INSERT INTO events (date, time, title, description, notification_id)
-     VALUES (?, ?, ?, ?, ?);`,
-    [date, time, title, description, notificationId]
+    `INSERT INTO events (date, time, title, description, recurrence, notification_id)
+     VALUES (?, ?, ?, ?, ?, ?);`,
+    [date, time, title, description, recurrence, notificationId]
   );
   return result.lastInsertRowId;
 }

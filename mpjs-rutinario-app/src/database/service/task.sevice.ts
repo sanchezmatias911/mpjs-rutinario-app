@@ -4,6 +4,7 @@ import {
     deleteTaskRow,
     findDatesWithTasks,
     findTasksByDate,
+    findTasksByHabitId,
     insertTask,
     updateTaskDoneState,
 } from '../../database/dao/task.dao';
@@ -57,4 +58,11 @@ export async function removeTask(
   id: number
 ): Promise<void> {
   await deleteTaskRow(db, id);
+}
+
+export async function getTasksForHabit(
+  db: SQLite.SQLiteDatabase,
+  habitId: number
+): Promise<Task[]> {
+  return findTasksByHabitId(db, habitId);
 }

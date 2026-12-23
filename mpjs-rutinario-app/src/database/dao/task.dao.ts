@@ -84,3 +84,21 @@ export async function deleteTaskRow(
 ): Promise<void> {
   await db.runAsync('DELETE FROM tasks WHERE id = ?;', [id]);
 }
+
+export async function findTasksByHabitId(
+  db: SQLite.SQLiteDatabase,
+  habitId: number
+): Promise<Task[]> {
+  return db.getAllAsync<Task>(
+    `
+    SELECT
+      t.*,
+      h.name AS habit_name
+    FROM tasks t
+    LEFT JOIN habits h ON h.id = t.habit_id
+    WHERE t.habit_id = ?
+    ORDER BY t.date DESC, t.id DESC;
+  `,
+    [habitId]
+  );
+}

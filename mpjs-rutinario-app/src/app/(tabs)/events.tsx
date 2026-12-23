@@ -22,7 +22,7 @@ import {
   cancelEventNotification,
   scheduleEventNotification,
 } from '../../services/notifications';
-import { ImportantEvent } from '../../types/models';
+import { EventRecurrence, ImportantEvent } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const EventsScreen = () => {
@@ -78,15 +78,25 @@ const EventsScreen = () => {
   const handleAddEvent = async (
     title: string,
     description: string,
-    time: string
+    time: string,
+    recurrence: EventRecurrence
   ) => {
     const notificationId = await scheduleEventNotification(
       title,
       description,
       selectedDate,
-      time
+      time,
+      recurrence
     );
-    await addEvent(db, selectedDate, time, title, description, notificationId);
+    await addEvent(
+      db,
+      selectedDate,
+      time,
+      title,
+      description,
+      recurrence,
+      notificationId
+    );
     await loadData();
   };
 

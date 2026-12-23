@@ -31,39 +31,61 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   return finalStatus === 'granted';
 }
 
+import { EventRecurrence } from '../types/models';
+
 export async function scheduleEventNotification(
   title: string,
   description: string,
   dateISO: string,
-  timeHHMM: string
+  timeHHMM: string,
+  recurrence: EventRecurrence = 'none'
 ): Promise<string | null> {
   const hasPermission = await requestNotificationPermissions();
   if (!hasPermission) return null;
 
   const [year, month, day] = dateISO.split('-').map(Number);
   const [hour, minute] = timeHHMM.split(':').map(Number);
-
   const triggerDate = new Date(year, month - 1, day, hour, minute, 0);
+  const channelId = Platform.OS === 'android' ? 'events' : undefined;
 
-  // Si la fecha/hora ya pasó, no programamos notificación
-  if (triggerDate.getTime() <= Date.now()) {
-    return null;
+  let trigger: Notifications.NotificationTriggerInput;
+
+  if (recurrence === 'daily') {
+    trigger = {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour,
+      minute,
+      channelId,
+    };
+  } else if (recurrence === 'weekly') {
+    // expo-notifications usa 1 = Domingo ... 7 = Sábado
+    const weekday = triggerDate.getDay() + 1;
+    trigger = {
+      type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+      weekday,
+      hour,
+      minute,
+      channelId,
+    };
+  } else {
+    if (triggerDate.getTime() <= Date.now()) {
+      return null;
+    }
+    trigger = {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: triggerDate,
+      channelId,
+    };
   }
 
-  const notificationId = await Notifications.scheduleNotificationAsync({
+  return Notifications.scheduleNotificationAsync({
     content: {
       title: `📅 ${title}`,
       body: description.trim() || 'Tienes un evento importante programado.',
       sound: true,
     },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: triggerDate,
-      channelId: Platform.OS === 'android' ? 'events' : undefined,
-    },
+    trigger,
   });
-
-  return notificationId;
 }
 
 export async function cancelEventNotification(
