@@ -31,6 +31,10 @@ const AppStack = () => {
           name="habit/new"
           options={{ title: 'Nuevo hábito', presentation: 'modal' }}
         />
+        <Stack.Screen
+          name="profile/edit"
+          options={{ title: 'Editar perfil', headerBackTitle: 'Volver' }}
+        />
       </Stack>
     </>
   );
