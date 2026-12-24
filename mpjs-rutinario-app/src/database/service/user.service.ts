@@ -1,24 +1,18 @@
-import * as SQLite from 'expo-sqlite';
-import {
-    findUserProfile,
-    updateUserProfileRow,
-} from '../../database/dao/user.dao';
 import { UserProfile } from '../../types/models';
+import { UserRepository } from '../repositories/types';
 
-export async function getUserProfile(
-  db: SQLite.SQLiteDatabase
-): Promise<UserProfile | null> {
-  return findUserProfile(db);
-}
+export const createUserService = (repo: UserRepository) => ({
+  getUserProfile: (): Promise<UserProfile | null> => repo.getProfile(),
 
-export async function saveUserProfile(
-  db: SQLite.SQLiteDatabase,
-  name: string,
-  bio: string
-): Promise<void> {
-  const cleanName = name.trim();
-  if (!cleanName) {
-    throw new Error('El nombre de usuario no puede estar vacío.');
-  }
-  await updateUserProfileRow(db, cleanName, bio.trim());
-}
+  saveUserProfile: async (name: string, bio: string): Promise<void> => {
+    const cleanName = name.trim();
+    if (!cleanName) {
+      throw new Error('El nombre es obligatorio.');
+    }
+    if (repo.updateProfile) {
+      await repo.updateProfile(cleanName, bio.trim());
+    }
+  },
+});
+
+export type UserService = ReturnType<typeof createUserService>;

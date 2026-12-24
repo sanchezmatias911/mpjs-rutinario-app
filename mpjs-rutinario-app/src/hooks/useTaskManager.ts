@@ -1,28 +1,21 @@
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { TaskFilter } from '../components/common/TaskFilterTabs';
-import {
-    addTask,
-    getTasksForDate,
-    removeTask,
-    toggleTaskStatus,
-    updateTask,
-} from '../database/service/task.sevice';
+import { useServices } from '../context/ServicesContext';
 import { Task } from '../types/models';
 
 export const useTasksManager = (
   date: string,
   onAfterChange?: () => Promise<void>
 ) => {
-  const db = useSQLiteContext();
+  const { tasks: taskService } = useServices();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeTab, setActiveTab] = useState<TaskFilter>('pending');
 
   const loadTasks = useCallback(async () => {
-    const dayTasks = await getTasksForDate(db, date);
+    const dayTasks = await taskService.getTasksForDate(date);
     setTasks(dayTasks);
-  }, [db, date]);
+  }, [taskService, date]);
 
   const pendingCount = useMemo(
     () => tasks.filter((t) => t.is_done === 0).length,
@@ -54,7 +47,7 @@ export const useTasksManager = (
     description: string,
     habitIds: number[] = []
   ) => {
-    await addTask(db, date, title, description, habitIds);
+    await taskService.addTask(date, title, description, habitIds);
     await refresh();
   };
 
@@ -64,12 +57,12 @@ export const useTasksManager = (
     description: string,
     habitIds: number[] = []
   ) => {
-    await updateTask(db, id, title, description, habitIds);
+    await taskService.updateTask(id, title, description, habitIds);
     await refresh();
   };
 
   const handleToggleTask = async (task: Task) => {
-    await toggleTaskStatus(db, task);
+    await taskService.toggleTaskStatus(task);
     await refresh();
   };
 
@@ -80,7 +73,7 @@ export const useTasksManager = (
         text: 'Eliminar',
         style: 'destructive',
         onPress: async () => {
-          await removeTask(db, id);
+          await taskService.removeTask(id);
           await refresh();
         },
       },

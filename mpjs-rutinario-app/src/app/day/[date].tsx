@@ -1,5 +1,4 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import EmptyState from '../../components/common/EmptyState';
@@ -7,18 +6,19 @@ import FloatingActionButton from '../../components/common/FloatingActionButton';
 import TaskFilterTabs from '../../components/common/TaskFilterTabs';
 import TaskCard from '../../components/task/TaskCard';
 import TaskFormModal from '../../components/task/TaskFormModal';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import { listHabits } from '../../database/service/habits.service';
 import { useTasksManager } from '../../hooks/useTaskManager';
 import { commonStyles } from '../../styles/common.styles';
 import { Habit, Task } from '../../types/models';
-import { formatReadableDate, getTodayISO } from '../../utils/date';
+import { formatReadableDate, getTodayISO, isPastDate } from '../../utils/date';
 
 const DayTasksScreen = () => {
-  const db = useSQLiteContext();
+  const { habits: habitService } = useServices();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ date?: string }>();
   const date = typeof params.date === 'string' ? params.date : getTodayISO();
+  const isPast = isPastDate(date);
 
   const [habits, setHabits] = useState<Habit[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -38,9 +38,9 @@ const DayTasksScreen = () => {
   } = useTasksManager(date);
 
   const loadHabits = useCallback(async () => {
-    const allHabits = await listHabits(db);
+    const allHabits = await habitService.listHabits();
     setHabits(allHabits);
-  }, [db]);
+  }, [habitService]);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,6 +50,7 @@ const DayTasksScreen = () => {
   );
 
   const openNewTask = () => {
+    if (isPast) return;
     setEditingTask(null);
     setModalVisible(true);
   };
@@ -112,14 +113,18 @@ const DayTasksScreen = () => {
             }
             subtitle={
               activeTab === 'pending'
-                ? 'Toca "+ Nueva tarea" para agregar una.'
+                ? isPast
+                  ? 'No se pueden agregar tareas en días anteriores a hoy.'
+                  : 'Toca "+ Nueva tarea" para agregar una.'
                 : 'Marca una tarea como hecha para verla aquí.'
             }
           />
         }
       />
 
-      <FloatingActionButton label="+ Nueva tarea" onPress={openNewTask} />
+      {!isPast && (
+        <FloatingActionButton label="+ Nueva tarea" onPress={openNewTask} />
+      )}
 
       <TaskFormModal
         visible={modalVisible}

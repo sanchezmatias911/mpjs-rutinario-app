@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import { ServicesProvider } from '../context/ServicesContext';
 import ThemeProvider, { useTheme } from '../context/ThemeContext';
 import { DB_NAME, initDatabase } from '../database/database';
 
@@ -39,7 +40,9 @@ const RootLayout = () => {
   return (
     <ThemeProvider>
       <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
-        <AppStack />
+        <ServicesProvider>
+          <AppStack />
+        </ServicesProvider>
       </SQLiteProvider>
     </ThemeProvider>
   );
