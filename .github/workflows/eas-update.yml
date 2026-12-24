@@ -13,6 +13,7 @@ jobs:
       run:
         working-directory: mpjs-rutinario-app
     env:
+      CI: '1'
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN_RUTINARIO }}
     steps:
       - name: Checkout repository
@@ -21,7 +22,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install EAS CLI
         run: npm install -g eas-cli
@@ -30,4 +31,4 @@ jobs:
         run: npm install
 
       - name: Publish update
-        run: eas update --branch preview --auto --non-interactive
+        run: eas update --branch preview --platform android --auto
