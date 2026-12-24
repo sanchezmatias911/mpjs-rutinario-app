@@ -71,9 +71,9 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
       FOREIGN KEY (habit_id) REFERENCES habits(id) ON DELETE CASCADE
     );
 
-    -- Perfil inicial por defecto si no existe
+    -- Perfil inicial por defecto si no existe (nombre vacío para mostrar el onboarding una sola vez)
     INSERT OR IGNORE INTO user_profile (id, name, bio)
-    VALUES (1, 'Tu Nombre', 'Edita tu perfil y construye tus hábitos diarios.');
+    VALUES (1, '', 'Edita tu perfil y construye tus hábitos diarios.');
   `);
 
   try {
