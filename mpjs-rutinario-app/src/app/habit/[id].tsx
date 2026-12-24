@@ -1,29 +1,18 @@
 import {
-    Stack,
-    useFocusEffect,
-    useLocalSearchParams,
-    useRouter,
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
 } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
 import HabitHistoryCard from '../../components/habits/HabitHistoryCard';
 import HabitInfoCard from '../../components/habits/HabitInfoCard';
 import HabitStatsCard from '../../components/habits/HabitStatsCard';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import { listGoals } from '../../database/service/goals.service';
-import {
-    getHabitDetail,
-    getHabitStatus,
-    removeHabit,
-    updateHabit,
-} from '../../database/service/habits.service';
-import {
-    getTasksForHabit,
-    removeTask,
-    toggleTaskStatus,
-} from '../../database/service/task.sevice';
+import { getHabitStatus } from '../../database/service/habits.service';
 import { commonStyles } from '../../styles/common.styles';
 import { habitDetailStyles } from '../../styles/screens/habitDetail.styles';
 import { Goal, HabitWithStats, Priority, Task } from '../../types/models';
@@ -35,7 +24,11 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 };
 
 const HabitDetailScreen = () => {
-  const db = useSQLiteContext();
+  const {
+    habits: habitService,
+    tasks: taskService,
+    goals: goalService,
+  } = useServices();
   const router = useRouter();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ id?: string }>();
@@ -49,14 +42,14 @@ const HabitDetailScreen = () => {
   const loadHabit = useCallback(async () => {
     if (!habitId || Number.isNaN(habitId)) return;
     const [data, linkedTasks, allGoals] = await Promise.all([
-      getHabitDetail(db, habitId),
-      getTasksForHabit(db, habitId),
-      listGoals(db),
+      habitService.getHabitDetail(habitId),
+      taskService.getTasksForHabit(habitId),
+      goalService.listGoals(),
     ]);
     setHabit(data);
     setHistory(linkedTasks);
     setGoals(allGoals);
-  }, [db, habitId]);
+  }, [habitService, taskService, goalService, habitId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -70,7 +63,7 @@ const HabitDetailScreen = () => {
     priority: Priority,
     goalIds: number[]
   ) => {
-    await updateHabit(db, habitId, name, description, priority, goalIds);
+    await habitService.updateHabit(habitId, name, description, priority, goalIds);
     setIsEditing(false);
     await loadHabit();
   };
@@ -85,7 +78,7 @@ const HabitDetailScreen = () => {
           text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
-            await removeHabit(db, habitId);
+            await habitService.removeHabit(habitId);
             router.back();
           },
         },
@@ -94,7 +87,7 @@ const HabitDetailScreen = () => {
   };
 
   const handleToggleTask = async (task: Task) => {
-    await toggleTaskStatus(db, task);
+    await taskService.toggleTaskStatus(task);
     await loadHabit();
   };
 
@@ -105,7 +98,7 @@ const HabitDetailScreen = () => {
         text: 'Eliminar',
         style: 'destructive',
         onPress: async () => {
-          await removeTask(db, id);
+          await taskService.removeTask(id);
           await loadHabit();
         },
       },

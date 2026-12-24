@@ -1,5 +1,4 @@
 import { useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Text, View } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
@@ -7,13 +6,8 @@ import EmptyState from '../../components/common/EmptyState';
 import FloatingActionButton from '../../components/common/FloatingActionButton';
 import EventCard from '../../components/events/EventCard';
 import EventFormModal from '../../components/events/EventFormModal';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import {
-  addEvent,
-  getEventDates,
-  getEventsForDate,
-  removeEvent,
-} from '../../database/service/events.service';
 import {
   cancelEventNotification,
   scheduleEventNotification,
@@ -23,7 +17,7 @@ import { EventRecurrence, ImportantEvent } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const EventsScreen = () => {
-  const db = useSQLiteContext();
+  const { events: eventService } = useServices();
   const { colors, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [events, setEvents] = useState<ImportantEvent[]>([]);
@@ -32,12 +26,12 @@ const EventsScreen = () => {
 
   const loadData = useCallback(async () => {
     const [dayEvents, allDates] = await Promise.all([
-      getEventsForDate(db, selectedDate),
-      getEventDates(db),
+      eventService.getEventsForDate(selectedDate),
+      eventService.getEventDates(),
     ]);
     setEvents(dayEvents);
     setEventDates(allDates);
-  }, [db, selectedDate]);
+  }, [eventService, selectedDate]);
 
   useFocusEffect(
     useCallback(() => {
@@ -86,8 +80,7 @@ const EventsScreen = () => {
       time,
       recurrence
     );
-    await addEvent(
-      db,
+    await eventService.addEvent(
       selectedDate,
       time,
       title,
@@ -108,7 +101,7 @@ const EventsScreen = () => {
           text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
-            const notificationId = await removeEvent(db, id);
+            const notificationId = await eventService.removeEvent(id);
             await cancelEventNotification(notificationId);
             await loadData();
           },

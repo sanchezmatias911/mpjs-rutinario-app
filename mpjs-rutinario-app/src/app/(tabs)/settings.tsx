@@ -1,26 +1,22 @@
 import { useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import {
-    Alert,
-    Keyboard,
-    ScrollView,
-    Switch,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Keyboard,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import {
-    getUserProfile,
-    saveUserProfile,
-} from '../../database/service/user.service';
 import { commonStyles } from '../../styles/common.styles';
 import { settingsStyles } from '../../styles/screens/settings.styles';
 
 const SettingsScreen = () => {
-  const db = useSQLiteContext();
+  const { user: userService } = useServices();
   const { isDark, colors, toggleTheme } = useTheme();
 
   const [name, setName] = useState('');
@@ -30,7 +26,7 @@ const SettingsScreen = () => {
   const [isSaving, setIsSaving] = useState(false);
 
   const loadProfile = useCallback(async () => {
-    const profile = await getUserProfile(db);
+    const profile = await userService.getUserProfile();
     if (profile) {
       setName(profile.name);
       const splitPhrases = profile.bio
@@ -39,7 +35,7 @@ const SettingsScreen = () => {
         .filter((line) => line.length > 0);
       setPhrases(splitPhrases);
     }
-  }, [db]);
+  }, [userService]);
 
   useFocusEffect(
     useCallback(() => {
@@ -101,7 +97,7 @@ const SettingsScreen = () => {
 
       const bioToSave = finalPhrases.join('\n');
 
-      await saveUserProfile(db, name, bioToSave);
+      await userService.saveUserProfile(name, bioToSave);
       setPhrases(finalPhrases);
       setNewPhrase('');
       setEditingIndex(null);

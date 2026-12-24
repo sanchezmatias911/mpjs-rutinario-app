@@ -1,5 +1,4 @@
 import { useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
@@ -8,16 +7,15 @@ import FloatingActionButton from '../../components/common/FloatingActionButton';
 import TaskFilterTabs from '../../components/common/TaskFilterTabs';
 import TaskCard from '../../components/task/TaskCard';
 import TaskFormModal from '../../components/task/TaskFormModal';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import { listHabits } from '../../database/service/habits.service';
-import { getTaskDates } from '../../database/service/task.sevice';
 import { useTasksManager } from '../../hooks/useTaskManager';
 import { commonStyles } from '../../styles/common.styles';
 import { Habit, Task } from '../../types/models';
-import { formatReadableDate, getTodayISO } from '../../utils/date';
+import { formatReadableDate, getTodayISO, isPastDate } from '../../utils/date';
 
 const RoutineScreen = () => {
-  const db = useSQLiteContext();
+  const { tasks: taskService, habits: habitService } = useServices();
   const { colors, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [datesWithTasks, setDatesWithTasks] = useState<string[]>([]);
@@ -25,14 +23,16 @@ const RoutineScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
+  const isPast = isPastDate(selectedDate);
+
   const loadMeta = useCallback(async () => {
     const [dates, allHabits] = await Promise.all([
-      getTaskDates(db),
-      listHabits(db),
+      taskService.getTaskDates(),
+      habitService.listHabits(),
     ]);
     setDatesWithTasks(dates);
     setHabits(allHabits);
-  }, [db]);
+  }, [taskService, habitService]);
 
   const {
     activeTab,
@@ -83,6 +83,7 @@ const RoutineScreen = () => {
   };
 
   const openNewTask = () => {
+    if (isPast) return;
     setEditingTask(null);
     setModalVisible(true);
   };
@@ -166,14 +167,18 @@ const RoutineScreen = () => {
             }
             subtitle={
               activeTab === 'pending'
-                ? 'Toca "+ Nueva tarea" para empezar a organizarte.'
+                ? isPast
+                  ? 'No se pueden agregar tareas en días anteriores a hoy.'
+                  : 'Toca "+ Nueva tarea" para empezar a organizarte.'
                 : 'Marca una tarea como hecha para verla aquí.'
             }
           />
         }
       />
 
-      <FloatingActionButton label="+ Nueva tarea" onPress={openNewTask} />
+      {!isPast && (
+        <FloatingActionButton label="+ Nueva tarea" onPress={openNewTask} />
+      )}
 
       <TaskFormModal
         visible={modalVisible}

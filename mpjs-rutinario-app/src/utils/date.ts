@@ -25,3 +25,7 @@ export function daysSince(isoDate: string | null): number | null {
   const today = new Date(y2, m2 - 1, d2).getTime();
   return Math.floor((today - past) / (1000 * 60 * 60 * 24));
 }
+
+export function isPastDate(dateISO: string): boolean {
+  return dateISO < getTodayISO();
+}

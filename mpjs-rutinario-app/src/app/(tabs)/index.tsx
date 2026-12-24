@@ -1,26 +1,22 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native';
 import GoalsSection from '../../components/user/GoalsSection';
 import ProfileCard from '../../components/user/ProfileCard';
 import TodaySummaryCard from '../../components/user/TodaySummaryCard';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import {
-  createGoal,
-  listGoals,
-  removeGoal,
-  updateGoal,
-} from '../../database/service/goals.service';
-import { listHabits } from '../../database/service/habits.service';
-import { getTodayTasksSummary } from '../../database/service/task.sevice';
-import { getUserProfile } from '../../database/service/user.service';
 import { commonStyles } from '../../styles/common.styles';
 import { GoalWithProgress, Habit } from '../../types/models';
 import { getTodayISO } from '../../utils/date';
 
 const UserScreen = () => {
-  const db = useSQLiteContext();
+  const {
+    user: userService,
+    tasks: taskService,
+    goals: goalService,
+    habits: habitService,
+  } = useServices();
   const router = useRouter();
   const { colors } = useTheme();
   const todayISO = getTodayISO();
@@ -33,10 +29,10 @@ const UserScreen = () => {
 
   const loadData = useCallback(async () => {
     const [profile, todaySummary, allGoals, allHabits] = await Promise.all([
-      getUserProfile(db),
-      getTodayTasksSummary(db),
-      listGoals(db),
-      listHabits(db),
+      userService.getUserProfile(),
+      taskService.getTodayTasksSummary(),
+      goalService.listGoals(),
+      habitService.listHabits(),
     ]);
 
     if (profile) {
@@ -46,7 +42,7 @@ const UserScreen = () => {
     setSummary(todaySummary);
     setGoals(allGoals);
     setHabits(allHabits);
-  }, [db]);
+  }, [userService, taskService, goalService, habitService]);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +55,7 @@ const UserScreen = () => {
     description: string,
     habitIds: number[]
   ) => {
-    await createGoal(db, title, description, habitIds);
+    await goalService.createGoal(title, description, habitIds);
     await loadData();
   };
 
@@ -69,12 +65,12 @@ const UserScreen = () => {
     description: string,
     habitIds: number[]
   ) => {
-    await updateGoal(db, id, title, description, habitIds);
+    await goalService.updateGoal(id, title, description, habitIds);
     await loadData();
   };
 
   const handleDeleteGoal = async (id: number) => {
-    await removeGoal(db, id);
+    await goalService.removeGoal(id);
     await loadData();
   };
 
