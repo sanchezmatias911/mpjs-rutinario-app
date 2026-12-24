@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
 import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -35,21 +35,28 @@ const NewHabitScreen = () => {
   };
 
   return (
-    <ScrollView
-      style={[
-        commonStyles.scrollContainer,
-        { backgroundColor: colors.background },
-      ]}
-      contentContainerStyle={commonStyles.scrollContent}
-      keyboardShouldPersistTaps="handled"
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
     >
-      <HabitForm
-        goals={goals}
-        submitLabel="Crear hábito"
-        onSubmit={handleCreate}
-        onCancel={() => router.back()}
-      />
-    </ScrollView>
+      <ScrollView
+        style={commonStyles.scrollContainer}
+        contentContainerStyle={[
+          commonStyles.scrollContent,
+          { paddingBottom: 48 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <HabitForm
+          goals={goals}
+          submitLabel="Crear hábito"
+          onSubmit={handleCreate}
+          onCancel={() => router.back()}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 

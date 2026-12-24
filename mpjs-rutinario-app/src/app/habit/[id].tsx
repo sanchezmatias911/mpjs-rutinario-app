@@ -5,7 +5,15 @@ import {
   useRouter,
 } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
 import HabitHistoryCard from '../../components/habits/HabitHistoryCard';
 import HabitInfoCard from '../../components/habits/HabitInfoCard';
@@ -125,83 +133,90 @@ const HabitDetailScreen = () => {
   const statusInfo = getHabitStatus(habit);
 
   return (
-    <ScrollView
-      style={[
-        commonStyles.scrollContainer,
-        { backgroundColor: colors.background },
-      ]}
-      contentContainerStyle={commonStyles.scrollContent}
-      keyboardShouldPersistTaps="handled"
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
     >
-      <Stack.Screen options={{ title: habit.name }} />
+      <ScrollView
+        style={commonStyles.scrollContainer}
+        contentContainerStyle={[
+          commonStyles.scrollContent,
+          { paddingBottom: 48 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Stack.Screen options={{ title: habit.name }} />
 
-      {isEditing ? (
-        <HabitForm
-          initialName={habit.name}
-          initialDescription={habit.description}
-          initialPriority={habit.priority}
-          initialGoalIds={habit.goal_ids ?? []}
-          goals={goals}
-          submitLabel="Guardar cambios"
-          onSubmit={handleUpdate}
-          onCancel={() => setIsEditing(false)}
-        />
-      ) : (
-        <>
-          <HabitInfoCard
-            habit={habit}
-            priorityLabel={PRIORITY_LABEL[habit.priority]}
+        {isEditing ? (
+          <HabitForm
+            initialName={habit.name}
+            initialDescription={habit.description}
+            initialPriority={habit.priority}
+            initialGoalIds={habit.goal_ids ?? []}
+            goals={goals}
+            submitLabel="Guardar cambios"
+            onSubmit={handleUpdate}
+            onCancel={() => setIsEditing(false)}
           />
+        ) : (
+          <>
+            <HabitInfoCard
+              habit={habit}
+              priorityLabel={PRIORITY_LABEL[habit.priority]}
+            />
 
-          <HabitStatsCard habit={habit} statusLabel={statusInfo.label} />
+            <HabitStatsCard habit={habit} statusLabel={statusInfo.label} />
 
-          <HabitHistoryCard
-            history={history}
-            onToggleTask={handleToggleTask}
-            onDeleteTask={handleDeleteTask}
-          />
+            <HabitHistoryCard
+              history={history}
+              onToggleTask={handleToggleTask}
+              onDeleteTask={handleDeleteTask}
+            />
 
-          <View style={habitDetailStyles.actions}>
-            <TouchableOpacity
-              style={[
-                habitDetailStyles.button,
-                { backgroundColor: colors.primary },
-              ]}
-              onPress={() => setIsEditing(true)}
-            >
-              <Text
+            <View style={habitDetailStyles.actions}>
+              <TouchableOpacity
                 style={[
-                  habitDetailStyles.buttonText,
-                  { color: colors.primaryText },
+                  habitDetailStyles.button,
+                  { backgroundColor: colors.primary },
                 ]}
+                onPress={() => setIsEditing(true)}
               >
-                Editar hábito
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                habitDetailStyles.button,
-                habitDetailStyles.deleteButton,
-                {
-                  backgroundColor: colors.dangerBg,
-                  borderColor: colors.dangerBorder,
-                },
-              ]}
-              onPress={handleDelete}
-            >
-              <Text
+                <Text
+                  style={[
+                    habitDetailStyles.buttonText,
+                    { color: colors.primaryText },
+                  ]}
+                >
+                  Editar hábito
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 style={[
-                  habitDetailStyles.buttonText,
-                  { color: colors.dangerText },
+                  habitDetailStyles.button,
+                  habitDetailStyles.deleteButton,
+                  {
+                    backgroundColor: colors.dangerBg,
+                    borderColor: colors.dangerBorder,
+                  },
                 ]}
+                onPress={handleDelete}
               >
-                Eliminar hábito
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </>
-      )}
-    </ScrollView>
+                <Text
+                  style={[
+                    habitDetailStyles.buttonText,
+                    { color: colors.dangerText },
+                  ]}
+                >
+                  Eliminar hábito
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
