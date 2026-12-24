@@ -1,24 +1,22 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import GoalsSection from '../../components/user/GoalsSection';
 import ProfileCard from '../../components/user/ProfileCard';
 import TodaySummaryCard from '../../components/user/TodaySummaryCard';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import {
-  createGoal,
-  listGoals,
-  removeGoal,
-  updateGoal,
-} from '../../database/service/goals.service';
-import { getTodayTasksSummary } from '../../database/service/task.sevice';
-import { getUserProfile } from '../../database/service/user.service';
-import { GoalWithProgress } from '../../types/models';
+import { commonStyles } from '../../styles/common.styles';
+import { GoalWithProgress, Habit } from '../../types/models';
 import { getTodayISO } from '../../utils/date';
 
 const UserScreen = () => {
-  const db = useSQLiteContext();
+  const {
+    user: userService,
+    tasks: taskService,
+    goals: goalService,
+    habits: habitService,
+  } = useServices();
   const router = useRouter();
   const { colors } = useTheme();
   const todayISO = getTodayISO();
@@ -27,12 +25,14 @@ const UserScreen = () => {
   const [bio, setBio] = useState('');
   const [summary, setSummary] = useState({ total: 0, done: 0, pending: 0 });
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
 
   const loadData = useCallback(async () => {
-    const [profile, todaySummary, allGoals] = await Promise.all([
-      getUserProfile(db),
-      getTodayTasksSummary(db),
-      listGoals(db),
+    const [profile, todaySummary, allGoals, allHabits] = await Promise.all([
+      userService.getUserProfile(),
+      taskService.getTodayTasksSummary(),
+      goalService.listGoals(),
+      habitService.listHabits(),
     ]);
 
     if (profile) {
@@ -41,7 +41,8 @@ const UserScreen = () => {
     }
     setSummary(todaySummary);
     setGoals(allGoals);
-  }, [db]);
+    setHabits(allHabits);
+  }, [userService, taskService, goalService, habitService]);
 
   useFocusEffect(
     useCallback(() => {
@@ -49,29 +50,37 @@ const UserScreen = () => {
     }, [loadData])
   );
 
-  const handleCreateGoal = async (title: string, description: string) => {
-    await createGoal(db, title, description);
+  const handleCreateGoal = async (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => {
+    await goalService.createGoal(title, description, habitIds);
     await loadData();
   };
 
   const handleUpdateGoal = async (
     id: number,
     title: string,
-    description: string
+    description: string,
+    habitIds: number[]
   ) => {
-    await updateGoal(db, id, title, description);
+    await goalService.updateGoal(id, title, description, habitIds);
     await loadData();
   };
 
   const handleDeleteGoal = async (id: number) => {
-    await removeGoal(db, id);
+    await goalService.removeGoal(id);
     await loadData();
   };
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={[
+        commonStyles.scrollContainer,
+        { backgroundColor: colors.background },
+      ]}
+      contentContainerStyle={commonStyles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <ProfileCard name={name} bio={bio} />
@@ -84,6 +93,7 @@ const UserScreen = () => {
 
       <GoalsSection
         goals={goals}
+        habits={habits}
         onCreateGoal={handleCreateGoal}
         onUpdateGoal={handleUpdateGoal}
         onDeleteGoal={handleDeleteGoal}
@@ -91,10 +101,5 @@ const UserScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-});
 
 export default UserScreen;

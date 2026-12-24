@@ -1,26 +1,26 @@
 import { useEffect, useState } from 'react';
-import {
-    Keyboard,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { GoalWithProgress } from '../../types/models';
+import { commonStyles } from '../../styles/common.styles';
+import { GoalWithProgress, Habit } from '../../types/models';
+import BottomFormModal from '../common/BottomFormModal';
+import MultiChipSelector from '../common/MultiChipSelector';
 
 interface GoalFormModalProps {
   visible: boolean;
+  habits: Habit[];
   editingGoal: GoalWithProgress | null;
   onClose: () => void;
-  onSave: (title: string, description: string) => Promise<void>;
+  onSave: (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => Promise<void>;
 }
 
 const GoalFormModal = ({
   visible,
+  habits,
   editingGoal,
   onClose,
   onSave,
@@ -28,27 +28,35 @@ const GoalFormModal = ({
   const { colors } = useTheme();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedHabitIds, setSelectedHabitIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
       setTitle(editingGoal ? editingGoal.title : '');
       setDescription(editingGoal ? editingGoal.description || '' : '');
+      setSelectedHabitIds(editingGoal?.habit_ids ?? []);
       setError(null);
     }
   }, [visible, editingGoal]);
 
+  const handleToggleHabit = (habitId: number) => {
+    setSelectedHabitIds((prev) =>
+      prev.includes(habitId)
+        ? prev.filter((id) => id !== habitId)
+        : [...prev, habitId]
+    );
+  };
+
   const handleClose = () => {
-    Keyboard.dismiss();
     setError(null);
     onClose();
   };
 
   const handleSave = async () => {
-    Keyboard.dismiss();
     try {
       setError(null);
-      await onSave(title, description);
+      await onSave(title, description, selectedHabitIds);
       onClose();
     } catch (err) {
       setError(
@@ -60,126 +68,66 @@ const GoalFormModal = ({
   const isEditing = editingGoal !== null;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View style={styles.modalOverlay}>
-        <View
-          style={[styles.modalContainer, { backgroundColor: colors.card }]}
-        >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {isEditing ? 'Editar objetivo' : 'Nuevo objetivo'}
-            </Text>
+    <BottomFormModal
+      visible={visible}
+      title={isEditing ? 'Editar objetivo' : 'Nuevo objetivo'}
+      submitLabel={isEditing ? 'Guardar cambios' : 'Guardar'}
+      error={error}
+      onClose={handleClose}
+      onSubmit={handleSave}
+    >
+      <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
+        Título *
+      </Text>
+      <TextInput
+        style={[
+          commonStyles.input,
+          {
+            backgroundColor: colors.inputBg,
+            borderColor: colors.border,
+            color: colors.text,
+          },
+        ]}
+        placeholder="Ej. Mejorar mi condición física"
+        placeholderTextColor={colors.textMuted}
+        value={title}
+        onChangeText={setTitle}
+      />
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Título *
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.inputBg,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-              placeholder="Ej. Mejorar mi condición física"
-              placeholderTextColor={colors.textMuted}
-              value={title}
-              onChangeText={setTitle}
-            />
+      <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
+        Descripción (opcional)
+      </Text>
+      <TextInput
+        style={[
+          commonStyles.input,
+          commonStyles.textArea,
+          {
+            backgroundColor: colors.inputBg,
+            borderColor: colors.border,
+            color: colors.text,
+          },
+        ]}
+        placeholder="¿Qué quieres lograr?"
+        placeholderTextColor={colors.textMuted}
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Descripción (opcional)
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.textArea,
-                {
-                  backgroundColor: colors.inputBg,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-              placeholder="¿Qué quieres lograr?"
-              placeholderTextColor={colors.textMuted}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
-
-            {error && (
-              <Text style={[styles.errorText, { color: colors.dangerText }]}>
-                {error}
-              </Text>
-            )}
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[
-                  styles.modalButton,
-                  { backgroundColor: colors.cardMuted },
-                ]}
-                onPress={handleClose}
-              >
-                <Text
-                  style={{ color: colors.textSecondary, fontWeight: '600' }}
-                >
-                  Cancelar
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.modalButton,
-                  { backgroundColor: colors.primary },
-                ]}
-                onPress={handleSave}
-              >
-                <Text style={{ color: colors.primaryText, fontWeight: '700' }}>
-                  {isEditing ? 'Guardar cambios' : 'Guardar'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+      {habits.length > 0 && (
+        <>
+          <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
+            Vincular hábitos (opcional)
+          </Text>
+          <MultiChipSelector
+            items={habits.map((h) => ({ id: h.id, label: h.name }))}
+            selectedIds={selectedHabitIds}
+            onToggle={handleToggleHabit}
+          />
+        </>
+      )}
+    </BottomFormModal>
   );
 };
-
-const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-  },
-  modalTitle: { fontSize: 20, fontWeight: '700', marginBottom: 12 },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 6 },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    marginBottom: 8,
-  },
-  textArea: { minHeight: 72, textAlignVertical: 'top' },
-  errorText: { fontSize: 13, marginTop: 4 },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-});
 
 export default GoalFormModal;

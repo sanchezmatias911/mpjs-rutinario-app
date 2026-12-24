@@ -1,23 +1,22 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import HabitForm from '../../components/habits/HabitForm';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import { listGoals } from '../../database/service/goals.service';
-import { createHabit } from '../../database/service/habits.service';
+import { commonStyles } from '../../styles/common.styles';
 import { Goal, Priority } from '../../types/models';
 
 const NewHabitScreen = () => {
-  const db = useSQLiteContext();
+  const { habits: habitService, goals: goalService } = useServices();
   const router = useRouter();
   const { colors } = useTheme();
   const [goals, setGoals] = useState<Goal[]>([]);
 
   const loadGoals = useCallback(async () => {
-    const allGoals = await listGoals(db);
+    const allGoals = await goalService.listGoals();
     setGoals(allGoals);
-  }, [db]);
+  }, [goalService]);
 
   useFocusEffect(
     useCallback(() => {
@@ -29,16 +28,19 @@ const NewHabitScreen = () => {
     name: string,
     description: string,
     priority: Priority,
-    goalId: number | null
+    goalIds: number[]
   ) => {
-    await createHabit(db, name, description, priority, goalId);
+    await habitService.createHabit(name, description, priority, goalIds);
     router.back();
   };
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={[
+        commonStyles.scrollContainer,
+        { backgroundColor: colors.background },
+      ]}
+      contentContainerStyle={commonStyles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <HabitForm
@@ -50,10 +52,5 @@ const NewHabitScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6' },
-  content: { padding: 16 },
-});
 
 export default NewHabitScreen;

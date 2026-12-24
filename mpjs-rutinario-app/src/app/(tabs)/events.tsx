@@ -1,33 +1,23 @@
 import { useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, FlatList, Text, View } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
+import EmptyState from '../../components/common/EmptyState';
+import FloatingActionButton from '../../components/common/FloatingActionButton';
 import EventCard from '../../components/events/EventCard';
 import EventFormModal from '../../components/events/EventFormModal';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import {
-  addEvent,
-  getEventDates,
-  getEventsForDate,
-  removeEvent,
-} from '../../database/service/events.service';
 import {
   cancelEventNotification,
   scheduleEventNotification,
 } from '../../services/notifications';
+import { commonStyles } from '../../styles/common.styles';
 import { EventRecurrence, ImportantEvent } from '../../types/models';
 import { formatReadableDate, getTodayISO } from '../../utils/date';
 
 const EventsScreen = () => {
-  const db = useSQLiteContext();
+  const { events: eventService } = useServices();
   const { colors, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [events, setEvents] = useState<ImportantEvent[]>([]);
@@ -36,12 +26,12 @@ const EventsScreen = () => {
 
   const loadData = useCallback(async () => {
     const [dayEvents, allDates] = await Promise.all([
-      getEventsForDate(db, selectedDate),
-      getEventDates(db),
+      eventService.getEventsForDate(selectedDate),
+      eventService.getEventDates(),
     ]);
     setEvents(dayEvents);
     setEventDates(allDates);
-  }, [db, selectedDate]);
+  }, [eventService, selectedDate]);
 
   useFocusEffect(
     useCallback(() => {
@@ -90,8 +80,7 @@ const EventsScreen = () => {
       time,
       recurrence
     );
-    await addEvent(
-      db,
+    await eventService.addEvent(
       selectedDate,
       time,
       title,
@@ -112,7 +101,7 @@ const EventsScreen = () => {
           text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
-            const notificationId = await removeEvent(db, id);
+            const notificationId = await eventService.removeEvent(id);
             await cancelEventNotification(notificationId);
             await loadData();
           },
@@ -122,10 +111,15 @@ const EventsScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      style={[
+        commonStyles.screenContainer,
+        { backgroundColor: colors.background },
+      ]}
+    >
       <View
         style={[
-          styles.calendarCard,
+          commonStyles.calendarCard,
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
@@ -145,42 +139,29 @@ const EventsScreen = () => {
         />
       </View>
 
-      <Text style={[styles.dateTitle, { color: colors.textSecondary }]}>
+      <Text style={[commonStyles.dateTitle, { color: colors.textSecondary }]}>
         {formatReadableDate(selectedDate)}
       </Text>
 
       <FlatList
         data={events}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={commonStyles.listContent}
         renderItem={({ item }) => (
           <EventCard event={item} onDelete={handleDeleteEvent} />
         )}
         ListEmptyComponent={
-          <View
-            style={[
-              styles.emptyBox,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              Sin eventos para este día
-            </Text>
-            <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-              Toca "+ Nuevo evento" para agendar un recordatorio.
-            </Text>
-          </View>
+          <EmptyState
+            title="Sin eventos para este día"
+            subtitle='Toca "+ Nuevo evento" para agendar un recordatorio.'
+          />
         }
       />
 
-      <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.primary }]}
+      <FloatingActionButton
+        label="+ Nuevo evento"
         onPress={() => setModalVisible(true)}
-      >
-        <Text style={[styles.fabText, { color: colors.primaryText }]}>
-          + Nuevo evento
-        </Text>
-      </TouchableOpacity>
+      />
 
       <EventFormModal
         visible={modalVisible}
@@ -191,51 +172,5 @@ const EventsScreen = () => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F4F6', padding: 16 },
-  calendarCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginBottom: 14,
-  },
-  dateTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#374151',
-    textTransform: 'capitalize',
-    marginBottom: 10,
-  },
-  listContent: { paddingBottom: 90 },
-  emptyBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 20,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  emptyTitle: { fontSize: 15, fontWeight: '600', color: '#111827' },
-  emptySubtitle: {
-    fontSize: 13,
-    color: '#6B7280',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 24,
-    backgroundColor: '#2563EB',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderRadius: 28,
-    elevation: 4,
-  },
-  fabText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-});
 
 export default EventsScreen;

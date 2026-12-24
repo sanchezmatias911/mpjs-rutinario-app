@@ -1,23 +1,32 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { GoalWithProgress } from '../../types/models';
+import { commonStyles } from '../../styles/common.styles';
+import { goalsSectionStyles } from '../../styles/components/GoalsSection.styles';
+import { GoalWithProgress, Habit } from '../../types/models';
 import GoalCard from './GoalCard';
 import GoalFormModal from './GoalFormModal';
 
 interface GoalsSectionProps {
   goals: GoalWithProgress[];
-  onCreateGoal: (title: string, description: string) => Promise<void>;
+  habits: Habit[];
+  onCreateGoal: (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => Promise<void>;
   onUpdateGoal: (
     id: number,
     title: string,
-    description: string
+    description: string,
+    habitIds: number[]
   ) => Promise<void>;
   onDeleteGoal: (id: number) => Promise<void>;
 }
 
 const GoalsSection = ({
   goals,
+  habits,
   onCreateGoal,
   onUpdateGoal,
   onDeleteGoal,
@@ -36,11 +45,15 @@ const GoalsSection = ({
     setModalVisible(true);
   };
 
-  const handleSave = async (title: string, description: string) => {
+  const handleSave = async (
+    title: string,
+    description: string,
+    habitIds: number[]
+  ) => {
     if (editingGoal) {
-      await onUpdateGoal(editingGoal.id, title, description);
+      await onUpdateGoal(editingGoal.id, title, description, habitIds);
     } else {
-      await onCreateGoal(title, description);
+      await onCreateGoal(title, description, habitIds);
     }
   };
 
@@ -62,28 +75,35 @@ const GoalsSection = ({
   return (
     <View
       style={[
-        styles.card,
+        commonStyles.card,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
-      <View style={styles.goalsHeader}>
-        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-          MiS OBJETIVOS
+      <View style={goalsSectionStyles.goalsHeader}>
+        <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
+          MIS OBJETIVOS
         </Text>
         <TouchableOpacity onPress={openNewGoal}>
-          <Text style={[styles.addGoalLink, { color: colors.primary }]}>
+          <Text
+            style={[goalsSectionStyles.addGoalLink, { color: colors.primary }]}
+          >
             + Nuevo
           </Text>
         </TouchableOpacity>
       </View>
 
       {goals.length === 0 ? (
-        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-          No tenes objetivos cargados. Crea uno y vincula tus hábitos para ver tu
-          progreso real.
+        <Text
+          style={[
+            goalsSectionStyles.emptyText,
+            { color: colors.textSecondary },
+          ]}
+        >
+          No tenes objetivos cargados. Crea uno y vincula tus hábitos para ver
+          tu progreso real.
         </Text>
       ) : (
-        <View style={styles.goalsList}>
+        <View style={goalsSectionStyles.goalsList}>
           {goals.map((goal) => (
             <GoalCard
               key={goal.id}
@@ -97,6 +117,7 @@ const GoalsSection = ({
 
       <GoalFormModal
         visible={modalVisible}
+        habits={habits}
         editingGoal={editingGoal}
         onClose={() => setModalVisible(false)}
         onSave={handleSave}
@@ -104,28 +125,5 @@ const GoalsSection = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  card: {
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
-  goalsHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  addGoalLink: { fontSize: 14, fontWeight: '700' },
-  emptyText: { fontSize: 14, lineHeight: 20 },
-  goalsList: { gap: 10, marginTop: 4 },
-});
 
 export default GoalsSection;

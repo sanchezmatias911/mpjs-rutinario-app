@@ -1,68 +1,54 @@
-import * as SQLite from 'expo-sqlite';
-import {
-    countTasksByDate,
-    deleteTaskRow,
-    findDatesWithTasks,
-    findTasksByDate,
-    findTasksByHabitId,
-    insertTask,
-    updateTaskDoneState,
-} from '../../database/dao/task.dao';
 import { Task } from '../../types/models';
-import { getTodayISO } from '../../utils/date';
+import { getTodayISO, isPastDate } from '../../utils/date';
+import { TaskRepository } from '../repositories/types';
 
-export async function getTasksForDate(
-  db: SQLite.SQLiteDatabase,
-  date: string
-): Promise<Task[]> {
-  return findTasksByDate(db, date);
-}
+export const createTaskService = (repo: TaskRepository) => ({
+  getTasksForDate: (date: string): Promise<Task[]> => repo.findByDate(date),
 
-export async function getTodayTasksSummary(
-  db: SQLite.SQLiteDatabase
-): Promise<{ total: number; done: number; pending: number }> {
-  return countTasksByDate(db, getTodayISO());
-}
+  getTodayTasksSummary: () => repo.countByDate(getTodayISO()),
 
-export async function getTaskDates(
-  db: SQLite.SQLiteDatabase
-): Promise<string[]> {
-  return findDatesWithTasks(db);
-}
+  getTaskDates: (): Promise<string[]> => repo.findDatesWithTasks(),
 
-export async function addTask(
-  db: SQLite.SQLiteDatabase,
-  date: string,
-  title: string,
-  description: string,
-  habitId: number | null
-): Promise<number> {
-  const cleanTitle = title.trim();
-  if (!cleanTitle) {
-    throw new Error('El nombre de la tarea es obligatorio.');
-  }
-  return insertTask(db, date, cleanTitle, description.trim(), habitId);
-}
+  addTask: async (
+    date: string,
+    title: string,
+    description: string,
+    habitIds: number[] = []
+  ): Promise<number> => {
+    if (isPastDate(date)) {
+      throw new Error('No se pueden crear tareas en días anteriores a hoy.');
+    }
 
-export async function toggleTaskStatus(
-  db: SQLite.SQLiteDatabase,
-  task: Task
-): Promise<0 | 1> {
-  const nextDone: 0 | 1 = task.is_done === 1 ? 0 : 1;
-  await updateTaskDoneState(db, task.id, nextDone);
-  return nextDone;
-}
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      throw new Error('El nombre de la tarea es obligatorio.');
+    }
+    return repo.insert(date, cleanTitle, description.trim(), habitIds);
+  },
 
-export async function removeTask(
-  db: SQLite.SQLiteDatabase,
-  id: number
-): Promise<void> {
-  await deleteTaskRow(db, id);
-}
+  updateTask: async (
+    id: number,
+    title: string,
+    description: string,
+    habitIds: number[] = []
+  ): Promise<void> => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      throw new Error('El nombre de la tarea es obligatorio.');
+    }
+    await repo.update(id, cleanTitle, description.trim(), habitIds);
+  },
 
-export async function getTasksForHabit(
-  db: SQLite.SQLiteDatabase,
-  habitId: number
-): Promise<Task[]> {
-  return findTasksByHabitId(db, habitId);
-}
+  toggleTaskStatus: async (task: Task): Promise<0 | 1> => {
+    const nextDone: 0 | 1 = task.is_done === 1 ? 0 : 1;
+    await repo.updateDoneState(task.id, nextDone);
+    return nextDone;
+  },
+
+  removeTask: (id: number): Promise<void> => repo.delete(id),
+
+  getTasksForHabit: (habitId: number): Promise<Task[]> =>
+    repo.findByHabitId(habitId),
+});
+
+export type TaskService = ReturnType<typeof createTaskService>;

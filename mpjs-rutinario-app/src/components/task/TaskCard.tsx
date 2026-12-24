@@ -1,21 +1,24 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { taskCardStyles } from '../../styles/components/TaskCard.styles';
 import { Task } from '../../types/models';
 
 interface TaskCardProps {
   task: Task;
   onToggle: (task: Task) => void;
+  onEdit?: (task: Task) => void;
   onDelete: (id: number) => void;
 }
 
-const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
+const TaskCard = ({ task, onToggle, onEdit, onDelete }: TaskCardProps) => {
   const { colors, isDark } = useTheme();
   const isDone = task.is_done === 1;
+  const habitNames = task.habit_names ?? [];
 
   return (
     <View
       style={[
-        styles.card,
+        taskCardStyles.card,
         {
           backgroundColor: isDone ? colors.cardMuted : colors.card,
           borderColor: colors.border,
@@ -24,24 +27,24 @@ const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
     >
       <TouchableOpacity
         style={[
-          styles.checkbox,
+          taskCardStyles.checkbox,
           { borderColor: colors.primary },
-          isDone && styles.checkboxDone,
+          isDone && taskCardStyles.checkboxDone,
         ]}
         onPress={() => onToggle(task)}
         accessibilityLabel={
           isDone ? 'Marcar como pendiente' : 'Marcar como hecha'
         }
       >
-        {isDone && <Text style={styles.checkmark}>✓</Text>}
+        {isDone && <Text style={taskCardStyles.checkmark}>✓</Text>}
       </TouchableOpacity>
 
-      <View style={styles.content}>
+      <View style={taskCardStyles.content}>
         <Text
           style={[
-            styles.title,
+            taskCardStyles.title,
             { color: isDone ? colors.textMuted : colors.text },
-            isDone && styles.textDone,
+            isDone && taskCardStyles.textDone,
           ]}
         >
           {task.title}
@@ -50,115 +53,76 @@ const TaskCard = ({ task, onToggle, onDelete }: TaskCardProps) => {
         {task.description.length > 0 && (
           <Text
             style={[
-              styles.description,
+              taskCardStyles.description,
               { color: isDone ? colors.textMuted : colors.textSecondary },
-              isDone && styles.textDone,
+              isDone && taskCardStyles.textDone,
             ]}
           >
             {task.description}
           </Text>
         )}
 
-        {task.habit_name && (
+        {habitNames.length > 0 && (
           <View
-            style={[
-              styles.habitBadge,
-              { backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF' },
-            ]}
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 6,
+              marginTop: 8,
+            }}
           >
-            <Text
-              style={[
-                styles.habitBadgeText,
-                { color: isDark ? '#BFDBFE' : '#1D4ED8' },
-              ]}
-            >
-              Hábito: {task.habit_name}
-            </Text>
+            {habitNames.map((name, index) => (
+              <View
+                key={`${name}-${index}`}
+                style={[
+                  taskCardStyles.habitBadge,
+                  {
+                    backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF',
+                    marginTop: 0,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    taskCardStyles.habitBadgeText,
+                    { color: isDark ? '#BFDBFE' : '#1D4ED8' },
+                  ]}
+                >
+                  {name}
+                </Text>
+              </View>
+            ))}
           </View>
         )}
       </View>
 
-      <TouchableOpacity
-        style={styles.deleteButton}
-        onPress={() => onDelete(task.id)}
-      >
-        <Text style={[styles.deleteText, { color: colors.dangerText }]}>
-          Eliminar
-        </Text>
-      </TouchableOpacity>
+      <View style={{ alignItems: 'flex-end', gap: 6, paddingLeft: 10 }}>
+        {onEdit && (
+          <TouchableOpacity
+            style={{ paddingVertical: 2 }}
+            onPress={() => onEdit(task)}
+          >
+            <Text
+              style={[taskCardStyles.deleteText, { color: colors.primary }]}
+            >
+              Editar
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity
+          style={{ paddingVertical: 2 }}
+          onPress={() => onDelete(task.id)}
+        >
+          <Text
+            style={[taskCardStyles.deleteText, { color: colors.dangerText }]}
+          >
+            Eliminar
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#2563EB',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    marginTop: 2,
-  },
-  checkboxDone: {
-    backgroundColor: '#16A34A',
-    borderColor: '#16A34A',
-  },
-  checkmark: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  content: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-  },
-  description: {
-    fontSize: 14,
-    color: '#4B5563',
-    marginTop: 4,
-  },
-  textDone: {
-    textDecorationLine: 'line-through',
-  },
-  habitBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginTop: 8,
-  },
-  habitBadgeText: {
-    fontSize: 12,
-    color: '#1D4ED8',
-    fontWeight: '500',
-  },
-  deleteButton: {
-    paddingLeft: 10,
-    paddingVertical: 2,
-  },
-  deleteText: {
-    fontSize: 12,
-    color: '#DC2626',
-    fontWeight: '600',
-  },
-});
 
 export default TaskCard;

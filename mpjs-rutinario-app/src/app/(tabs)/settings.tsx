@@ -1,25 +1,22 @@
 import { useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import {
-    Alert,
-    Keyboard,
-    ScrollView,
-    StyleSheet,
-    Switch,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Keyboard,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { useServices } from '../../context/ServicesContext';
 import { useTheme } from '../../context/ThemeContext';
-import {
-    getUserProfile,
-    saveUserProfile,
-} from '../../database/service/user.service';
+import { commonStyles } from '../../styles/common.styles';
+import { settingsStyles } from '../../styles/screens/settings.styles';
 
 const SettingsScreen = () => {
-  const db = useSQLiteContext();
+  const { user: userService } = useServices();
   const { isDark, colors, toggleTheme } = useTheme();
 
   const [name, setName] = useState('');
@@ -29,7 +26,7 @@ const SettingsScreen = () => {
   const [isSaving, setIsSaving] = useState(false);
 
   const loadProfile = useCallback(async () => {
-    const profile = await getUserProfile(db);
+    const profile = await userService.getUserProfile();
     if (profile) {
       setName(profile.name);
       const splitPhrases = profile.bio
@@ -38,7 +35,7 @@ const SettingsScreen = () => {
         .filter((line) => line.length > 0);
       setPhrases(splitPhrases);
     }
-  }, [db]);
+  }, [userService]);
 
   useFocusEffect(
     useCallback(() => {
@@ -100,7 +97,7 @@ const SettingsScreen = () => {
 
       const bioToSave = finalPhrases.join('\n');
 
-      await saveUserProfile(db, name, bioToSave);
+      await userService.saveUserProfile(name, bioToSave);
       setPhrases(finalPhrases);
       setNewPhrase('');
       setEditingIndex(null);
@@ -117,26 +114,29 @@ const SettingsScreen = () => {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={[
+        commonStyles.scrollContainer,
+        { backgroundColor: colors.background },
+      ]}
+      contentContainerStyle={commonStyles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <View
         style={[
-          styles.card,
+          commonStyles.card,
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
-        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+        <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
           CONFIGURAR PERFIL
         </Text>
 
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+        <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
           Nombre *
         </Text>
         <TextInput
           style={[
-            styles.input,
+            commonStyles.input,
             {
               backgroundColor: colors.inputBg,
               borderColor: colors.border,
@@ -149,15 +149,15 @@ const SettingsScreen = () => {
           placeholderTextColor={colors.textMuted}
         />
 
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+        <Text style={[commonStyles.label, { color: colors.textSecondary }]}>
           Frases / Objetivos
         </Text>
 
-        <View style={styles.addRow}>
+        <View style={settingsStyles.addRow}>
           <TextInput
             style={[
-              styles.input,
-              styles.addInput,
+              commonStyles.input,
+              settingsStyles.addInput,
               {
                 backgroundColor: colors.inputBg,
                 borderColor:
@@ -178,7 +178,7 @@ const SettingsScreen = () => {
           />
           <TouchableOpacity
             style={[
-              styles.addButton,
+              settingsStyles.addButton,
               {
                 backgroundColor: colors.primary,
                 opacity: newPhrase.trim().length === 0 ? 0.5 : 1,
@@ -187,7 +187,12 @@ const SettingsScreen = () => {
             onPress={handleAddOrUpdatePhrase}
             disabled={newPhrase.trim().length === 0}
           >
-            <Text style={[styles.addButtonText, { color: colors.primaryText }]}>
+            <Text
+              style={[
+                settingsStyles.addButtonText,
+                { color: colors.primaryText },
+              ]}
+            >
               {editingIndex !== null ? 'Actualizar' : 'Agregar'}
             </Text>
           </TouchableOpacity>
@@ -195,24 +200,29 @@ const SettingsScreen = () => {
 
         {editingIndex !== null && (
           <TouchableOpacity
-            style={styles.cancelEditButton}
+            style={settingsStyles.cancelEditButton}
             onPress={handleCancelEdit}
           >
-            <Text style={[styles.cancelEditText, { color: colors.textMuted }]}>
+            <Text
+              style={[
+                settingsStyles.cancelEditText,
+                { color: colors.textMuted },
+              ]}
+            >
               Cancelar edición
             </Text>
           </TouchableOpacity>
         )}
 
         {phrases.length > 0 && (
-          <View style={styles.phrasesList}>
+          <View style={settingsStyles.phrasesList}>
             {phrases.map((phrase, index) => {
               const isEditing = editingIndex === index;
               return (
                 <View
                   key={`${phrase}-${index}`}
                   style={[
-                    styles.phraseItem,
+                    settingsStyles.phraseItem,
                     {
                       backgroundColor: colors.cardMuted,
                       borderColor: isEditing ? colors.primary : colors.border,
@@ -220,29 +230,35 @@ const SettingsScreen = () => {
                   ]}
                 >
                   <Text
-                    style={[styles.phraseText, { color: colors.text }]}
+                    style={[
+                      settingsStyles.phraseText,
+                      { color: colors.text },
+                    ]}
                     numberOfLines={2}
                   >
                     • {phrase}
                   </Text>
-                  <View style={styles.phraseActions}>
+                  <View style={settingsStyles.phraseActions}>
                     <TouchableOpacity
-                      style={styles.actionButton}
+                      style={settingsStyles.actionButton}
                       onPress={() => handleStartEdit(index)}
                     >
                       <Text
-                        style={[styles.editText, { color: colors.primary }]}
+                        style={[
+                          settingsStyles.editText,
+                          { color: colors.primary },
+                        ]}
                       >
                         Editar
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={styles.actionButton}
+                      style={settingsStyles.actionButton}
                       onPress={() => handleRemovePhrase(index)}
                     >
                       <Text
                         style={[
-                          styles.removeText,
+                          settingsStyles.removeText,
                           { color: colors.dangerText },
                         ]}
                       >
@@ -258,13 +274,18 @@ const SettingsScreen = () => {
 
         <TouchableOpacity
           style={[
-            styles.saveButton,
+            settingsStyles.saveButton,
             { backgroundColor: colors.primary, opacity: isSaving ? 0.7 : 1 },
           ]}
           onPress={handleSaveProfile}
           disabled={isSaving}
         >
-          <Text style={[styles.saveButtonText, { color: colors.primaryText }]}>
+          <Text
+            style={[
+              settingsStyles.saveButtonText,
+              { color: colors.primaryText },
+            ]}
+          >
             {isSaving ? 'Guardando...' : 'Guardar perfil'}
           </Text>
         </TouchableOpacity>
@@ -272,15 +293,15 @@ const SettingsScreen = () => {
 
       <View
         style={[
-          styles.card,
+          commonStyles.card,
           { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
-        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+        <Text style={[commonStyles.sectionLabel, { color: colors.textMuted }]}>
           APARIENCIA
         </Text>
-        <View style={styles.themeRow}>
-          <Text style={[styles.themeLabel, { color: colors.text }]}>
+        <View style={settingsStyles.themeRow}>
+          <Text style={[settingsStyles.themeLabel, { color: colors.text }]}>
             Modo oscuro
           </Text>
           <Switch
@@ -294,119 +315,5 @@ const SettingsScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 16 },
-  card: {
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    marginBottom: 12,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 15,
-    marginBottom: 12,
-  },
-  addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  addInput: {
-    flex: 1,
-    marginBottom: 0,
-  },
-  addButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  addButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  cancelEditButton: {
-    alignSelf: 'flex-start',
-    marginBottom: 10,
-    marginTop: -4,
-  },
-  cancelEditText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  phrasesList: {
-    gap: 8,
-    marginBottom: 16,
-  },
-  phraseItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 10,
-  },
-  phraseText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  phraseActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  actionButton: {
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-  },
-  editText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  removeText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  saveButton: {
-    paddingVertical: 13,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  saveButtonText: {
-    fontWeight: '700',
-    fontSize: 15,
-  },
-  themeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  themeLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
 
 export default SettingsScreen;
