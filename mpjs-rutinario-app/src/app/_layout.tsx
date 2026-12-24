@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import UpdateNoticeModal from '../components/common/UpdateNoticeModal';
 import WelcomeScreen from '../components/onboarding/WelcomeScreen';
 import { ServicesProvider, useServices } from '../context/ServicesContext';
 import ThemeProvider, { useTheme } from '../context/ThemeContext';
@@ -52,31 +53,34 @@ const AppGate = () => {
       {needsOnboarding ? (
         <WelcomeScreen onComplete={handleCompleteOnboarding} />
       ) : (
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.card },
-            headerTintColor: colors.text,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="day/[date]"
-            options={{ title: 'Tareas del día', headerBackTitle: 'Volver' }}
-          />
-          <Stack.Screen
-            name="habit/[id]"
-            options={{ title: 'Detalle del hábito', headerBackTitle: 'Volver' }}
-          />
-          <Stack.Screen
-            name="habit/new"
-            options={{ title: 'Nuevo hábito', presentation: 'modal' }}
-          />
-          <Stack.Screen
-            name="profile/edit"
-            options={{ title: 'Editar perfil', headerBackTitle: 'Volver' }}
-          />
-        </Stack>
+        <>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: colors.card },
+              headerTintColor: colors.text,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="day/[date]"
+              options={{ title: 'Tareas del día', headerBackTitle: 'Volver' }}
+            />
+            <Stack.Screen
+              name="habit/[id]"
+              options={{ title: 'Detalle del hábito', headerBackTitle: 'Volver' }}
+            />
+            <Stack.Screen
+              name="habit/new"
+              options={{ title: 'Nuevo hábito', presentation: 'modal' }}
+            />
+            <Stack.Screen
+              name="profile/edit"
+              options={{ title: 'Editar perfil', headerBackTitle: 'Volver' }}
+            />
+          </Stack>
+          <UpdateNoticeModal />
+        </>
       )}
     </>
   );
