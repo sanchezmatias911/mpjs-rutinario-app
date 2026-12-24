@@ -12,6 +12,8 @@ jobs:
     defaults:
       run:
         working-directory: mpjs-rutinario-app
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN_RUTINARIO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,17 +22,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: mpjs-rutinario-app/package-lock.json
 
-      - name: Setup Expo & EAS
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN_RUTINARIO }}
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Publish update
-        run: eas update --branch preview --auto
+        run: eas update --branch preview --auto --non-interactive
