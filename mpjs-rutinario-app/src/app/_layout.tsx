@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import UpdateBanner from '../components/common/UpdateBanner';
 import UpdateNoticeModal from '../components/common/UpdateNoticeModal';
 import WelcomeScreen from '../components/onboarding/WelcomeScreen';
 import { ServicesProvider, useServices } from '../context/ServicesContext';
@@ -54,6 +55,7 @@ const AppGate = () => {
         <WelcomeScreen onComplete={handleCompleteOnboarding} />
       ) : (
         <>
+          <UpdateBanner />
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.card },
